@@ -25,6 +25,14 @@ local dbDefaults = {
 function addon:OnInitialize()
     TPP.db = LibStub("AceDB-3.0"):New("TimePlayed_PlusDB", dbDefaults, true)
 
+    -- the wording for the game's language, before any window is built. testLocale is only for looking
+    -- at another language: /run TimePlayed_PlusDB.global.testLocale = "esES", then reload (nil to undo).
+    -- The check keeps the addon working in English if the language file is not there yet
+    -- (the game only finds a newly added file after a full restart)
+    if TPP.ApplyLocale then
+        TPP.ApplyLocale(TPP.db.global.testLocale or GetLocale())
+    end
+
     -- create UI
     TPP.MainUI.Create()
     TPP.StatsUI.Create()

@@ -65,6 +65,7 @@ function Options.GetOptionsTable()
             editHistory = {
                 type = "execute",
                 name = L["Edit Session History"],
+                width = 1.5, -- wider than a standard button, so the text fits in every language
                 desc = L["Open the session history with a delete control on each entry. Every saved session is listed by itself here, reloads included. Closing the window turns editing off."],
                 order = 11,
                 func = function() TPP.HistoryUI.OpenForEdit() end,
@@ -72,6 +73,7 @@ function Options.GetOptionsTable()
             deleteHistory = {
                 type = "execute",
                 name = L["Delete All Session History"],
+                width = 1.5,
                 desc = L["Permanently delete all recorded sessions for every character"],
                 order = 12,
                 confirm = true,

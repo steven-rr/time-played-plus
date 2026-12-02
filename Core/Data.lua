@@ -725,7 +725,8 @@ function Data.GetLoginSummary(db, mode)
             if daysAgo <= 1 then
                 return L["Yesterday you played %s."]:format(format(total))
             elseif daysAgo < 7 then
-                return L["You last played on %s, for %s."]:format(date("%A", lastDay), format(total))
+                -- date("%A") gives the weekday in English, which is also its entry in the list
+                return L["You last played on %s, for %s."]:format(L[date("%A", lastDay)], format(total))
             else
                 return L["You last played on %s, for %s."]:format(TPP.Utils.FormatDate(lastDay), format(total))
             end
