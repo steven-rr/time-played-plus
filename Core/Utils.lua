@@ -1,7 +1,17 @@
 local _, TPP = ...
 
+-- Every piece of text the addon shows goes through this list, as L["English text"].
+-- A language file gives its own wording for an entry (L["Stats"] = "Statistiques");
+-- an entry it does not have shows the English text, so nothing is ever blank.
+-- Entries with %s or %d get a value put in at that place. The date and duration patterns
+-- ("%m/%d/%y", "%dh %dm %ds") are entries too, so a language can write them its own way.
+-- It lives in this file, the first one loaded, so the addon never depends on a newly added file.
+TPP.L = setmetatable({}, { __index = function(_, text) return text end })
+
 TPP.Utils = {}
 TPP.frames = {}
+
+local L = TPP.L
 
 function TPP.Utils.SecondsToHMS(seconds)
     local hours = math.floor(seconds / 3600)
@@ -9,11 +19,11 @@ function TPP.Utils.SecondsToHMS(seconds)
     local secs = seconds % 60
 
     if hours > 0 then
-        return string.format("%dh %dm %ds", hours, minutes, secs)
+        return string.format(L["%dh %dm %ds"], hours, minutes, secs)
     elseif minutes > 0 then
-        return string.format("%dm %ds", minutes, secs)
+        return string.format(L["%dm %ds"], minutes, secs)
     else
-        return string.format("%ds", secs)
+        return string.format(L["%ds"], secs)
     end
 end
 
@@ -24,11 +34,11 @@ function TPP.Utils.FormatDuration(seconds)
     local minutes = math.floor((seconds % 3600) / 60)
 
     if hours > 0 then
-        return string.format("%dh %dm", hours, minutes)
+        return string.format(L["%dh %dm"], hours, minutes)
     elseif minutes > 0 then
-        return string.format("%dm", minutes)
+        return string.format(L["%dm"], minutes)
     else
-        return string.format("%ds", seconds)
+        return string.format(L["%ds"], seconds)
     end
 end
 
@@ -54,7 +64,7 @@ function TPP.Utils.GetColorHexForDailyTime(seconds)
 end
 
 function TPP.Utils.FormatDate(timestamp)
-    return date("%m/%d/%y", timestamp)
+    return date(L["%m/%d/%y"], timestamp)
 end
 
 function TPP.Utils.FormatTime(timestamp)
@@ -62,7 +72,7 @@ function TPP.Utils.FormatTime(timestamp)
 end
 
 function TPP.Utils.FormatDateTime(timestamp)
-    return date("%m/%d/%y %H:%M:%S", timestamp)
+    return TPP.Utils.FormatDate(timestamp) .. " " .. TPP.Utils.FormatTime(timestamp)
 end
 
 function TPP.Utils.GetCharacterKey()

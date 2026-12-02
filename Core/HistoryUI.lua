@@ -5,6 +5,7 @@ TPP.HistoryUI = {}
 local HistoryUI = TPP.HistoryUI
 local Utils = TPP.Utils
 local Data = TPP.Data
+local L = TPP.L
 
 local historyFrame
 local rows = {}
@@ -41,8 +42,8 @@ local function DeleteArmed()
     armedSession = nil
     armToken = armToken + 1
     if Data.DeleteSession(TPP.db, session) then
-        print("|cffffd100TimePlayed+|r: Deleted session from " .. Utils.FormatDateTime(session.startTime)
-            .. " (" .. Utils.SecondsToHMS(session.duration) .. ").")
+        print("|cffffd100TimePlayed+|r: " .. L["Deleted session from %s (%s)."]:format(
+            Utils.FormatDateTime(session.startTime), Utils.SecondsToHMS(session.duration)))
     end
     HistoryUI.Refresh(true)
     if TPP.StatsUI.Refresh then TPP.StatsUI.Refresh() end
@@ -51,7 +52,7 @@ end
 
 local function SetEditMode(on)
     editMode = on
-    titleText:SetText(on and "Edit Session History" or "Session History")
+    titleText:SetText(on and L["Edit Session History"] or L["Session History"])
     -- the options panel sits on the HIGH strata; lift the window above it while editing
     historyFrame:SetFrameStrata(on and "DIALOG" or defaultStrata)
     SetArmed(nil)
@@ -64,16 +65,16 @@ function HistoryUI.Create()
     defaultStrata = historyFrame:GetFrameStrata()
 
     titleText = Utils.CreateFontString(historyFrame, 11, "TOP", historyFrame, "TOP", 0, -12)
-    titleText:SetText("Session History")
+    titleText:SetText(L["Session History"])
     titleText:SetTextColor(1, 0.82, 0)
 
     -- header
     local headerY = -32
     local headers = {
-        { text = "Date", x = 16 },
-        { text = "Start", x = 100 },
-        { text = "Duration", x = 180 },
-        { text = "Character", x = 300 },
+        { text = L["Date"], x = 16 },
+        { text = L["Start"], x = 100 },
+        { text = L["Duration"], x = 180 },
+        { text = L["Character"], x = 300 },
     }
     for _, h in ipairs(headers) do
         local fs = Utils.CreateFontString(historyFrame, 10, "TOPLEFT", historyFrame, "TOPLEFT", h.x, headerY)
@@ -114,7 +115,7 @@ function HistoryUI.Create()
     confirmBg:SetAllPoints()
     confirmBg:SetColorTexture(0.6, 0.1, 0.1, 1)
     local confirmLabel = Utils.CreateFontString(confirmBtn, 9, "CENTER")
-    confirmLabel:SetText("Delete?")
+    confirmLabel:SetText(L["Delete?"])
     confirmLabel:SetTextColor(1, 1, 1)
     confirmBtn:SetScript("OnClick", DeleteArmed)
     confirmBtn:Hide()
@@ -164,7 +165,7 @@ function HistoryUI.Create()
     local csvBtn = CreateFrame("Button", nil, historyFrame, "UIPanelButtonTemplate")
     csvBtn:SetSize(110, 24)
     csvBtn:SetPoint("BOTTOMRIGHT", historyFrame, "BOTTOMRIGHT", -16, 8)
-    csvBtn:SetText("Export CSV")
+    csvBtn:SetText(L["Export CSV"])
     csvBtn:SetScript("OnClick", function() TPP.MainUI.ShowCSV() end)
 
     local closeBtn = CreateFrame("Button", nil, historyFrame, "UIPanelCloseButton")
@@ -202,7 +203,7 @@ function HistoryUI.UpdateRows()
         if session then
             row.date:SetText(Utils.FormatDate(session.startTime))
             -- time found by the /played check has no known start: say what the line is, not a guessed time
-            row.time:SetText(session.recovered and "recovered" or Utils.FormatTime(session.startTime))
+            row.time:SetText(session.recovered and L["recovered"] or Utils.FormatTime(session.startTime))
             row.duration:SetText(Utils.SecondsToHMS(session.duration))
             row.character:SetText(session.character)
 

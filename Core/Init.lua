@@ -1,6 +1,7 @@
 local addonName, TPP = ...
 
 local addon = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0")
+local L = TPP.L
 
 TPP.characterFilter = nil
 
@@ -92,14 +93,14 @@ function addon:OnEnable()
         if not g.welcomed then
             g.welcomed = true
             if #g.sessions == 0 then
-                line = "Now tracking the time you actually play. Type /tpp to see it."
+                line = L["Now tracking the time you actually play. Type /tpp to see it."]
             end
         end
         if not line then
             line = TPP.Data.GetLoginSummary(TPP.db, TPP.db.profile.summary)
             if line and not g.summaryHintShown then
                 g.summaryHintShown = true
-                line = line .. " (Change or turn off this line in /tpp options.)"
+                line = line .. " " .. L["(Change or turn off this line in /tpp options.)"]
             end
         end
         if line then

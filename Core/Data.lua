@@ -3,6 +3,7 @@ local _, TPP = ...
 TPP.Data = {}
 
 local Data = TPP.Data
+local L = TPP.L
 
 -- Session state (not persisted directly, computed at runtime)
 Data.sessionStart = nil
@@ -571,7 +572,7 @@ function Data.DeleteSession(db, session)
 end
 
 function Data.GetCSV(db, characterFilter)
-    local lines = { "Date,Start Time,Character,Duration (seconds)" }
+    local lines = { table.concat({ L["Date"], L["Start Time"], L["Character"], L["Duration (seconds)"] }, ",") }
     local sessions = Data.GetRows(db, characterFilter)
     -- reverse so CSV is chronological
     for i = #sessions, 1, -1 do
@@ -684,17 +685,17 @@ function Data.GetLoginSummary(db, mode)
         end
         local lastWeek = Data.GetTotalBetween(db, reset - 7 * 86400, reset)
         if lastWeek >= 60 and firstSession < reset - 7 * 86400 then
-            local line = "Last week you played " .. format(lastWeek) .. ", about " .. format(lastWeek / 7) .. " a day."
+            local line = L["Last week you played %s, about %s a day."]:format(format(lastWeek), format(lastWeek / 7))
             local weekBefore = Data.GetTotalBetween(db, reset - 14 * 86400, reset - 7 * 86400)
             if weekBefore >= 60 and firstSession < reset - 14 * 86400 then
                 local change = math.floor((lastWeek - weekBefore) / weekBefore * 100 + 0.5)
                 if change <= -100 then change = -99 end -- some time was played, so never "100% less"
                 if change > 0 then
-                    line = line .. " " .. change .. "% more than the week before."
+                    line = line .. " " .. L["%d%% more than the week before."]:format(change)
                 elseif change < 0 then
-                    line = line .. " " .. (-change) .. "% less than the week before."
+                    line = line .. " " .. L["%d%% less than the week before."]:format(-change)
                 else
-                    line = line .. " About the same as the week before."
+                    line = line .. " " .. L["About the same as the week before."]
                 end
             end
             return line
@@ -706,11 +707,11 @@ function Data.GetLoginSummary(db, mode)
         if lastDay and total >= 1 then
             local daysAgo = math.floor((todayStart - lastDay) / 86400 + 0.5)
             if daysAgo <= 1 then
-                return "Yesterday you played " .. format(total) .. "."
+                return L["Yesterday you played %s."]:format(format(total))
             elseif daysAgo < 7 then
-                return "You last played on " .. date("%A", lastDay) .. ", for " .. format(total) .. "."
+                return L["You last played on %s, for %s."]:format(date("%A", lastDay), format(total))
             else
-                return "You last played on " .. TPP.Utils.FormatDate(lastDay) .. ", for " .. format(total) .. "."
+                return L["You last played on %s, for %s."]:format(TPP.Utils.FormatDate(lastDay), format(total))
             end
         end
     end
@@ -769,9 +770,8 @@ function Data.OnServerTimePlayed(serverTotal, db)
                 }
                 table.insert(db.global.sessions, recoveredSession)
                 Data.InvalidateCache()
-                print("|cffffd100TimePlayed+|r: Found " .. TPP.Utils.FormatDuration(gap)
-                    .. " of play time that wasn't recorded and added it to History as \"recovered\"."
-                    .. " If you weren't playing, remove it in /tpp options.")
+                -- the word "recovered" here is the label the History window puts on the line
+                print("|cffffd100TimePlayed+|r: " .. L["Found %s of play time that wasn't recorded and added it to History as \"recovered\". If you weren't playing, remove it in /tpp options."]:format(TPP.Utils.FormatDuration(gap)))
             end
         end
     end

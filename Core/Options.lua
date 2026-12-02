@@ -3,6 +3,7 @@ local _, TPP = ...
 TPP.Options = {}
 
 local Options = TPP.Options
+local L = TPP.L
 
 function Options.GetOptionsTable()
     return {
@@ -11,8 +12,8 @@ function Options.GetOptionsTable()
         args = {
             scale = {
                 type = "range",
-                name = "UI Scale",
-                desc = "Scale all TimePlayed+ frames",
+                name = L["UI Scale"],
+                desc = L["Scale all TimePlayed+ frames"],
                 min = 0.5,
                 max = 1.5,
                 step = 0.05,
@@ -25,16 +26,16 @@ function Options.GetOptionsTable()
             },
             colorTimer = {
                 type = "toggle",
-                name = "Color Mode",
-                desc = "When enabled, timer color shifts from green to yellow to red the longer you play. When disabled, timer stays green.",
+                name = L["Color Mode"],
+                desc = L["When enabled, timer color shifts from green to yellow to red the longer you play. When disabled, timer stays green."],
                 order = 2,
                 get = function() return TPP.db.profile.colorTimer end,
                 set = function(_, value) TPP.db.profile.colorTimer = value end,
             },
             minimap = {
                 type = "toggle",
-                name = "Show Minimap Button",
-                desc = "Toggle the minimap button visibility",
+                name = L["Show Minimap Button"],
+                desc = L["Toggle the minimap button visibility"],
                 order = 3,
                 get = function() return not TPP.db.profile.minimap.hide end,
                 set = function(_, value)
@@ -48,40 +49,40 @@ function Options.GetOptionsTable()
             },
             summary = {
                 type = "select",
-                name = "Chat Summary",
-                desc = "Daily: one line in chat on your first login of the day (a new day starts at 6 AM) with the time you played yesterday. Weekly: one line after each weekly reset with last week's total.",
+                name = L["Chat Summary"],
+                desc = L["Daily: one line in chat on your first login of the day (a new day starts at 6 AM) with the time you played yesterday. Weekly: one line after each weekly reset with last week's total."],
                 order = 4,
-                values = { daily = "Daily", weekly = "Weekly", off = "Off" },
+                values = { daily = L["Daily"], weekly = L["Weekly"], off = L["Off"] },
                 sorting = { "daily", "weekly", "off" },
                 get = function() return TPP.db.profile.summary end,
                 set = function(_, value) TPP.db.profile.summary = value end,
             },
             dataSpacer = {
                 type = "header",
-                name = "Data",
+                name = L["Data"],
                 order = 10,
             },
             editHistory = {
                 type = "execute",
-                name = "Edit Session History",
-                desc = "Open the session history with a delete control on each entry. Every saved session is listed by itself here, reloads included. Closing the window turns editing off.",
+                name = L["Edit Session History"],
+                desc = L["Open the session history with a delete control on each entry. Every saved session is listed by itself here, reloads included. Closing the window turns editing off."],
                 order = 11,
                 func = function() TPP.HistoryUI.OpenForEdit() end,
             },
             deleteHistory = {
                 type = "execute",
-                name = "Delete All Session History",
-                desc = "Permanently delete all recorded sessions for every character",
+                name = L["Delete All Session History"],
+                desc = L["Permanently delete all recorded sessions for every character"],
                 order = 12,
                 confirm = true,
-                confirmText = "Are you sure? This will delete all session history for ALL characters and cannot be undone.",
+                confirmText = L["Are you sure? This will delete all session history for ALL characters and cannot be undone."],
                 func = function()
                     TPP.db.global.sessions = {}
                     TPP.db.global.serverCheckpoints = {}
                     TPP.Data.InvalidateCache()
                     if TPP.HistoryUI.Refresh then TPP.HistoryUI.Refresh() end
                     if TPP.StatsUI.Refresh then TPP.StatsUI.Refresh() end
-                    print("|cffffd100TimePlayed+|r: Session history cleared.")
+                    print("|cffffd100TimePlayed+|r: " .. L["Session history cleared."])
                 end,
             },
         },

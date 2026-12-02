@@ -5,6 +5,7 @@ TPP.Minimap = {}
 local Minimap = TPP.Minimap
 local Utils = TPP.Utils
 local Data = TPP.Data
+local L = TPP.L
 
 function Minimap.Setup(db)
     local LDB = LibStub("LibDataBroker-1.1")
@@ -29,11 +30,11 @@ function Minimap.Setup(db)
 
             tooltip:AddLine("TimePlayed+", 1, 0.82, 0)
             tooltip:AddLine(" ")
-            tooltip:AddLine("Today: " .. todayColor .. Utils.SecondsToHMS(todayTotal) .. "|r")
-            tooltip:AddLine("Session: " .. "|cff999999" .. Utils.SecondsToHMS(sessionDuration) .. "|r")
+            tooltip:AddLine(L["Today: %s"]:format(todayColor .. Utils.SecondsToHMS(todayTotal) .. "|r"))
+            tooltip:AddLine(L["Session: %s"]:format("|cff999999" .. Utils.SecondsToHMS(sessionDuration) .. "|r"))
             tooltip:AddLine(" ")
-            tooltip:AddLine("|cff888888Left-click to toggle|r")
-            tooltip:AddLine("|cff888888Right-click for options|r")
+            tooltip:AddLine("|cff888888" .. L["Left-click to toggle"] .. "|r")
+            tooltip:AddLine("|cff888888" .. L["Right-click for options"] .. "|r")
         end,
     })
 
