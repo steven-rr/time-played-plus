@@ -117,6 +117,8 @@ function HistoryUI.Create()
     local confirmLabel = Utils.CreateFontString(confirmBtn, 9, "CENTER")
     confirmLabel:SetText(L["Delete?"])
     confirmLabel:SetTextColor(1, 1, 1)
+    -- a language with a longer word gets a wider control; English keeps its 52
+    confirmBtn:SetWidth(math.max(52, (confirmLabel:GetStringWidth() or 0) + 10))
     confirmBtn:SetScript("OnClick", DeleteArmed)
     confirmBtn:Hide()
 
