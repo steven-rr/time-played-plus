@@ -3,8 +3,16 @@
 ## Notes: A lightweight addon that tracks how long you actually play each session, with stats and history across all your characters.
 ## Notes-esES: Un addon ligero que cuenta el tiempo que juegas de verdad en cada sesión, con estadísticas e historial de todos tus personajes.
 ## Notes-esMX: Un addon ligero que cuenta el tiempo que juegas de verdad en cada sesión, con estadísticas e historial de todos tus personajes.
+## Notes-frFR: Un addon léger qui compte le temps que tu joues vraiment à chaque session, avec des statistiques et un historique pour tous tes personnages.
+## Notes-deDE: Ein schlankes Addon, das zählt, wie lange du in jeder Sitzung wirklich spielst, mit Statistik und Verlauf für alle deine Charaktere.
+## Notes-itIT: Un addon leggero che conta il tempo in cui giochi davvero in ogni sessione, con statistiche e cronologia di tutti i tuoi personaggi.
+## Notes-ptBR: Um addon leve que conta o tempo que você joga de verdade em cada sessão, com estatísticas e histórico de todos os seus personagens.
+## Notes-ruRU: Лёгкий аддон, который считает, сколько вы действительно играете в каждом сеансе, со статистикой и историей по всем вашим персонажам.
+## Notes-koKR: 접속할 때마다 실제로 플레이한 시간을 기록하는 가벼운 애드온입니다. 모든 캐릭터의 통계와 기록을 제공합니다.
+## Notes-zhCN: 一款轻量插件，记录你每次实际游戏的时间，并提供所有角色的统计和记录。
+## Notes-zhTW: 一款輕量插件，記錄你每次實際遊戲的時間，並提供所有角色的統計和紀錄。
 ## Author: stevenrivadeneira
-## Version: 1.0.24
+## Version: 1.0.25
 ## SavedVariables: TimePlayed_PlusDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 ## X-Category: Miscellaneous
