@@ -67,6 +67,11 @@ function TPP.Utils.FormatDate(timestamp)
     return date(L["%m/%d/%y"], timestamp)
 end
 
+-- month and day only, for places with little room
+function TPP.Utils.FormatShortDate(timestamp)
+    return date(L["%m/%d"], timestamp)
+end
+
 function TPP.Utils.FormatTime(timestamp)
     return date("%H:%M:%S", timestamp)
 end

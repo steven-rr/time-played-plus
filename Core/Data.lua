@@ -624,17 +624,33 @@ end
 
 -- active time recorded between two moments, across all characters
 -- (a session that straddles a boundary is split in proportion to its wall-clock time, like the daily totals)
-function Data.GetTotalBetween(db, fromTime, toTime)
+function Data.GetTotalBetween(db, fromTime, toTime, characterFilter)
     local total = 0
     for _, session in ipairs(db.global.sessions) do
-        local wallEnd = session.startTime + session.duration + (session.afkDuration or 0)
-        local overlap = math.min(wallEnd, toTime) - math.max(session.startTime, fromTime)
-        local wallDuration = wallEnd - session.startTime
-        if overlap > 0 and wallDuration > 0 then
-            total = total + session.duration * overlap / wallDuration
+        if not characterFilter or session.character == characterFilter then
+            local wallEnd = session.startTime + session.duration + (session.afkDuration or 0)
+            local overlap = math.min(wallEnd, toTime) - math.max(session.startTime, fromTime)
+            local wallDuration = wallEnd - session.startTime
+            if overlap > 0 and wallDuration > 0 then
+                total = total + session.duration * overlap / wallDuration
+            end
         end
     end
     return total
+end
+
+-- play time in the last full week of the game, from one weekly reset to the next.
+-- nil until something was recorded before that week began: a part-week total would mislead
+-- (the same rule as the weekly chat line). Also returns the two reset moments the week runs between
+function Data.GetLastWeekTotal(db, characterFilter)
+    local reset = GetLastWeeklyReset()
+    local weekStart = reset - 7 * 86400
+    local firstSession = math.huge
+    for _, session in ipairs(db.global.sessions) do
+        if session.startTime < firstSession then firstSession = session.startTime end
+    end
+    if firstSession >= weekStart then return nil end
+    return Data.GetTotalBetween(db, weekStart, reset, characterFilter), weekStart, reset
 end
 
 -- the most recent day with play before the given day start: returns that day's start and its total
