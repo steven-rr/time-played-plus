@@ -179,8 +179,12 @@ local function RebuildCache(db, characterFilter)
     cache.characterFilter = characterFilter
 end
 
+-- the days each recovered line could belong to (see GetDayChoices), kept until the sessions change
+local dayChoices = {}
+
 function Data.InvalidateCache()
     cache.dirty = true
+    dayChoices = {}
 end
 
 -- Seasons whose start is known: each began at the weekly reset of the week starting at this moment (UTC).
@@ -562,6 +566,8 @@ local function BuildRows(db, characterFilter)
                 duration = session.duration,
                 character = session.character,
                 recovered = session.recovered,
+                -- a recovered line is one saved session; the History window needs it to set its day
+                saved = session.recovered and session or nil,
                 playEnd = playEnd,
             }
             open[who] = row
@@ -605,6 +611,125 @@ function Data.DeleteSession(db, session)
         end
     end
     return false
+end
+
+-- The day of a recovered line.
+-- Time found by the /played check (see OnServerTimePlayed) was played somewhere between the last
+-- moment the addon has on record for that character and the login that found it. When that stretch
+-- covers more than one day, the day the line stands on is a guess, which the player can correct:
+-- History and the calendar put a "?" on it. A line carries its stretch with it (from, found);
+-- for one saved before that, it is worked out from the sessions of the same character around it.
+local DOUBT_DAYS_SEEN = 2       -- the "?" goes once it has been on screen on this many days
+local DOUBT_MAX_AGE = 7 * 86400 -- and it is never shown for time found longer ago than this
+
+local function GetDayWindow(db, session)
+    local from, found = session.from, session.found
+    if from and found then return from, found end
+
+    -- the login that found it is the first session of that character after the line,
+    -- and the record before it ends with the last one that began earlier
+    from, found = nil, nil
+    for _, other in ipairs(db.global.sessions) do
+        if other ~= session and other.character == session.character then
+            if other.startTime >= session.startTime then
+                if not found or other.startTime < found then found = other.startTime end
+            else
+                local otherEnd = other.startTime + other.duration + (other.afkDuration or 0)
+                if not from or otherEnd > from then from = otherEnd end
+            end
+        end
+    end
+    found = found or (session.startTime + session.duration)
+    -- where the line stands now is always possible
+    from = math.min(from or session.startTime, session.startTime)
+    return from, found
+end
+
+-- the days a recovered line could belong to, oldest first, each as the moment that day starts;
+-- the second value says which of them it stands on now
+function Data.GetDayChoices(db, session)
+    local days = dayChoices[session]
+    if not days then
+        local from, found = GetDayWindow(db, session)
+        days = { from = from, found = found, latest = math.max(from, found - session.duration) }
+        local day, lastDay = GetDayStart(from), GetDayStart(days.latest)
+        while day <= lastDay do
+            days[#days + 1] = day
+            day = GetDayStart(day + 36 * 3600) -- the next day start, whatever daylight saving does
+        end
+        dayChoices[session] = days
+    end
+
+    local own = GetDayStart(session.startTime)
+    for index, day in ipairs(days) do
+        if day == own then return days, index end
+    end
+    return days, #days
+end
+
+-- whether the "?" stands on this line: its day is a guess that the player has not settled,
+-- has not already had on screen on two days, and the time was found within the last week
+function Data.IsDayInDoubt(db, session)
+    if not session.recovered or session.daySet then return false end
+    local days = Data.GetDayChoices(db, session)
+    local now = time()
+    if #days < 2 or now - days.found > DOUBT_MAX_AGE then return false end
+    return (session.seen or 0) < DOUBT_DAYS_SEEN or session.seenOn == GetDayKey(now)
+end
+
+-- called when the "?" is drawn where the player can see it; it counts days, not times
+function Data.MarkDaySeen(session)
+    local today = GetDayKey(time())
+    if session.seenOn ~= today then
+        session.seen = (session.seen or 0) + 1
+        session.seenOn = today
+    end
+end
+
+-- the days on which the calendar shows a "?": day key to the recovered line that is in doubt
+function Data.GetDoubtDays(db, characterFilter)
+    local doubtDays = {}
+    for _, session in ipairs(db.global.sessions) do
+        if session.recovered and not session.daySet
+            and (not characterFilter or session.character == characterFilter)
+            and Data.IsDayInDoubt(db, session) then
+            doubtDays[GetDayKey(session.startTime)] = session
+        end
+    end
+    return doubtDays
+end
+
+-- Put a recovered line on one of its possible days, given as that day's start; the day it already
+-- stands on leaves it where it is. Either way the question is settled. Returns true if it was done.
+function Data.SetRecoveredDay(db, session, dayStart)
+    if not session.recovered then return false end
+    local days, own = Data.GetDayChoices(db, session)
+    local wanted
+    for index, day in ipairs(days) do
+        if day == dayStart then wanted = index end
+    end
+    if not wanted then return false end
+
+    -- the stretch stays with the line: once the line has moved it can no longer be worked out
+    session.from, session.found = days.from, days.found
+    if wanted ~= own then
+        local dayEnd = GetDayStart(dayStart + 36 * 3600)
+        local earliest = math.max(days.from, dayStart)
+        local latest = math.min(days.latest, dayEnd - 1)
+        -- all of it inside that day if it fits, and begun before midnight if it can be,
+        -- so that the calendar and the date in History name the same day
+        local limit = math.min(latest, dayEnd - session.duration)
+        if limit >= earliest then latest = limit end
+        limit = math.min(latest, dayStart + (24 - DAY_START_HOUR) * 3600 - 1)
+        if limit >= earliest then latest = limit end
+        -- within that, at the time of day it had when it was found
+        local sameTime = dayStart + (days.latest - GetDayStart(days.latest))
+        session.startTime = math.max(earliest, math.min(sameTime, latest))
+    end
+    session.daySet = true
+    session.seen, session.seenOn = nil, nil
+    Data.InvalidateCache()
+    return true
 end
 
 function Data.GetCSV(db, characterFilter)
@@ -814,12 +939,17 @@ function Data.OnServerTimePlayed(serverTotal, db)
                         end
                     end
                 end
+                local found = Data.sessionStart or time()
                 local recoveredSession = {
-                    startTime = math.max(latestEnd, (Data.sessionStart or time()) - gap),
+                    startTime = math.max(latestEnd, found - gap),
                     duration = gap,
                     afkDuration = 0,
                     character = character,
                     recovered = true,
+                    -- the stretch the lost play lies in. When it covers more than one day, the day
+                    -- the line stands on is a guess the player can correct (see GetDayChoices)
+                    from = latestEnd,
+                    found = found,
                 }
                 table.insert(db.global.sessions, recoveredSession)
                 Data.InvalidateCache()

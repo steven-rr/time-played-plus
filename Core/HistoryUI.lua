@@ -20,6 +20,20 @@ local armedSession = nil
 local armToken = 0
 local CONFIRM_SECONDS = 5
 
+-- the "?" of a recovered line: gold while its day is a guess the player has not settled,
+-- grey in edit mode when it is settled but can still be changed
+local MARK_ASKS, MARK_QUIET, WHITE = { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }, { 1, 1, 1 }
+
+-- The date and "?" of such a line. While the day is a guess the date is gold like its "?", which
+-- sets it apart from the white dates around it as the thing to click; under the mouse both are white.
+local function PaintDay(row, hover)
+    local mark = hover and WHITE or row.markColor
+    row.mark:SetTextColor(mark[1], mark[2], mark[3])
+    if row.session == armedSession then return end -- a line armed for deletion keeps its red date
+    local day = (hover or row.markColor ~= MARK_ASKS) and WHITE or MARK_ASKS
+    row.date:SetTextColor(day[1], day[2], day[3])
+end
+
 -- arming a row is step one of deleting it; it disarms by itself after a few seconds
 local function SetArmed(session)
     armedSession = session
@@ -105,6 +119,26 @@ function HistoryUI.Create()
         end)
         row.del:Hide()
 
+        -- on a recovered line, the word "recovered" says under the mouse what it means
+        row.why = CreateFrame("Frame", nil, historyFrame)
+        row.why:SetPoint("TOPLEFT", row.time, "TOPLEFT", -2, 3)
+        row.why:SetPoint("BOTTOMRIGHT", row.time, "BOTTOMRIGHT", 2, -3)
+        row.why:EnableMouse(true)
+        row.why:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["This play time could not be saved at the time, for example after a crash or a shutdown."], 1, 1, 1, 1, true)
+            -- and what can be done about it, which stays true after a "?" has gone
+            -- (not in the edit view: that is the place the tip points to)
+            if not editMode then
+                local movable = TPP.CalendarUI and row.saved and #Data.GetDayChoices(TPP.db, row.saved) > 1
+                GameTooltip:AddLine(movable and L["To change its day or remove it, open /tpp options."]
+                    or L["To remove it, open /tpp options."], 0.6, 0.6, 0.6, true)
+            end
+            GameTooltip:Show()
+        end)
+        row.why:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row.why:Hide()
+
         rows[i] = row
     end
 
@@ -122,9 +156,10 @@ function HistoryUI.Create()
     confirmBtn:SetScript("OnClick", DeleteArmed)
     confirmBtn:Hide()
 
-    -- closing the window always ends edit mode
+    -- closing the window always ends edit mode, and closes a list of days opened from a line
     historyFrame:SetScript("OnHide", function()
         if editMode then SetEditMode(false) end
+        if TPP.CalendarUI then TPP.CalendarUI.HideDayList(historyFrame) end
     end)
 
     -- scroll slider (plain Slider, no deprecated template)
@@ -173,6 +208,34 @@ function HistoryUI.Create()
     local closeBtn = CreateFrame("Button", nil, historyFrame, "UIPanelCloseButton")
     closeBtn:SetPoint("TOPRIGHT", historyFrame, "TOPRIGHT", -2, -2)
 
+    -- A recovered line whose day is a guess gets a "?" after its date; the date and the mark open
+    -- the list of days it could have been. That list is in the calendar's file, which was added
+    -- later: without it the lines simply have no mark.
+    if TPP.CalendarUI then
+        for i = 1, ROWS_VISIBLE do
+            local row = rows[i]
+            row.mark = Utils.CreateFontString(historyFrame, 9, "LEFT", row.date, "RIGHT", 3, 0)
+            row.mark:SetText("?")
+            row.mark:Hide()
+
+            row.day = CreateFrame("Button", nil, historyFrame)
+            row.day:SetPoint("TOPLEFT", row.date, "TOPLEFT", -2, 3)
+            row.day:SetPoint("BOTTOMRIGHT", row.mark, "BOTTOMRIGHT", 3, -3)
+            row.day:SetScript("OnClick", function(self)
+                TPP.CalendarUI.ToggleDayList(row.saved, historyFrame, "TOPLEFT", self, "BOTTOMLEFT", -6, 0)
+            end)
+            row.day:SetScript("OnEnter", function(self)
+                PaintDay(row, true)
+                TPP.CalendarUI.ShowDayHint(self)
+            end)
+            row.day:SetScript("OnLeave", function()
+                PaintDay(row, false)
+                TPP.CalendarUI.HideDayHint()
+            end)
+            row.day:Hide()
+        end
+    end
+
     return historyFrame
 end
 
@@ -195,12 +258,36 @@ end
 
 function HistoryUI.UpdateRows()
     confirmBtn:Hide()
+    -- the lines are about to change under a list of days opened from one of them
+    if TPP.CalendarUI then TPP.CalendarUI.HideDayList(historyFrame) end
 
     for i = 1, ROWS_VISIBLE do
         local idx = scrollOffset + i
         local row = rows[i]
         local session = cachedSessions[idx]
         row.session = session
+
+        -- A recovered line. In the normal list it is a row that points at its saved session; in
+        -- edit mode it is the saved session itself. The word "recovered" explains itself under the
+        -- mouse, and a line whose day can be picked has a "?" after its date (see Create)
+        local saved = session and session.recovered and (session.saved or session) or nil
+        row.saved = saved
+        if saved then row.why:Show() else row.why:Hide() end
+        row.marked = false
+        if row.day then
+            local asks = saved and Data.IsDayInDoubt(TPP.db, saved)
+            if asks or (saved and editMode and #Data.GetDayChoices(TPP.db, saved) > 1) then
+                row.marked = true
+                row.markColor = asks and MARK_ASKS or MARK_QUIET
+                row.mark:Show()
+                row.day:Show()
+                -- it only counts as seen when it is drawn in an open window
+                if asks and historyFrame:IsShown() then Data.MarkDaySeen(saved) end
+            else
+                row.mark:Hide()
+                row.day:Hide()
+            end
+        end
 
         if session then
             row.date:SetText(Utils.FormatDate(session.startTime))
@@ -212,6 +299,7 @@ function HistoryUI.UpdateRows()
             local r, g, b = Utils.GetColorForDailyTime(session.duration)
             row.duration:SetTextColor(r, g, b)
             row.date:SetTextColor(1, 1, 1)
+            if row.marked then PaintDay(row, false) end
             if session.recovered then
                 row.time:SetTextColor(0.6, 0.6, 0.6)
             else
@@ -253,8 +341,9 @@ function HistoryUI.Toggle()
     if historyFrame:IsShown() then
         historyFrame:Hide()
     else
-        HistoryUI.Refresh()
+        -- shown first, so that a "?" in the list counts as seen (see UpdateRows)
         historyFrame:Show()
+        HistoryUI.Refresh()
     end
 end
 

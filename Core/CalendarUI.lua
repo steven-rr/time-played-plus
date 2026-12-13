@@ -14,6 +14,8 @@ local L = TPP.L
 --   Shift+click a day       from the day clicked before to this one, also across months
 --   click the picked day    back to the whole month
 --   arrows or mouse wheel   another month
+-- A day holding recovered time whose day is a guess has a "?" beside its number. Picking that day
+-- opens the list of days the time could belong to; the same list opens from the "?" in History.
 
 local COLS, ROWS = 7, 6
 local CELL_WIDTH, CELL_HEIGHT = 30, 22
@@ -34,6 +36,13 @@ local firstMonth, lastMonth        -- how far back and forward the arrows go, as
 local pickedFrom, pickedTo         -- the days picked, as day keys "YYYY-MM-DD"; nil = the month on screen
 local anchor                       -- the day a range is stretched from
 local dragTo, dragged, wasPickedAlone
+local doubtDays = {}               -- day key to the recovered line whose day is a guess
+
+-- the list of days a recovered line could belong to (see ShowDayList)
+local LIST_DAYS, LIST_CELL_WIDTH, LIST_CELL_HEIGHT = 7, 40, 30
+local dayList, dayPrev, dayNext
+local dayCells = {}
+local listSession, listOwner, listAnchor, listFirst
 
 local function DayKey(year, month, day)
     return string.format("%04d-%02d-%02d", year, month, day)
@@ -84,10 +93,27 @@ local function SetArrow(button, enabled)
     end
 end
 
+-- a "<" or ">" to step with: gold, white under the mouse, dark when there is nowhere to go
+local function CreateArrow(parent, text, onClick)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(20, 20)
+    button.label = Utils.CreateFontString(button, 14, "CENTER")
+    button.label:SetText(text)
+    button:SetScript("OnClick", onClick)
+    button:SetScript("OnEnter", function(self)
+        if self:IsEnabled() then self.label:SetTextColor(1, 1, 1) end
+    end)
+    button:SetScript("OnLeave", function(self)
+        if self:IsEnabled() then self.label:SetTextColor(1, 0.82, 0) end
+    end)
+    return button
+end
+
 function CalendarUI.Refresh()
     if not calendarFrame or not TPP.db or not viewYear then return end
 
     local totals, firstDay = Data.GetDayTotals(TPP.db, TPP.characterFilter)
+    doubtDays = Data.GetDoubtDays(TPP.db, TPP.characterFilter)
     local todayKey = Data.GetTodayKey()
     local days = DaysInMonth(viewYear, viewMonth)
     local label = MonthLabel(viewYear, viewMonth)
@@ -124,6 +150,10 @@ function CalendarUI.Refresh()
             end
             SetShown(cell.today, key == todayKey)
             SetShown(cell.picked, pickedFrom ~= nil and key >= pickedFrom and key <= pickedTo)
+            -- recovered time on this day whose day is a guess; it only counts as seen in an open window
+            local doubt = doubtDays[key]
+            SetShown(cell.doubt, doubt ~= nil)
+            if doubt and calendarFrame:IsShown() then Data.MarkDaySeen(doubt) end
             cell:EnableMouse(cell.selectable)
             cell:Show()
         end
@@ -160,6 +190,7 @@ local function ShowMonth(year, month)
     viewYear, viewMonth = year, month
     -- the days picked are let go; the anchor stays, so Shift+click reaches across months
     pickedFrom, pickedTo = nil, nil
+    CalendarUI.HideDayList(calendarFrame)
     CalendarUI.Refresh()
 end
 
@@ -173,6 +204,168 @@ local function StepMonth(step)
     local key = string.format("%04d-%02d", year, month)
     if key < firstMonth or key > lastMonth then return end
     ShowMonth(year, month)
+end
+
+-- The list of days a recovered line could belong to: a small row of days under whatever opened
+-- it, with the day the line stands on marked. A click on a day puts the line there (or leaves it,
+-- if it is the marked one) and the "?" is gone. More than seven days are paged with "<" and ">".
+-- A click anywhere else closes the list and changes nothing.
+
+local function LayoutDayList()
+    local days, own = Data.GetDayChoices(TPP.db, listSession)
+    local shown = math.min(#days, LIST_DAYS)
+    local paged = #days > LIST_DAYS
+    local left = paged and 24 or 8
+    for index, cell in ipairs(dayCells) do
+        local day = days[listFirst + index - 1]
+        if index <= shown and day then
+            cell.day = day
+            -- a day starts at 6 AM, so this moment has the day's own date and weekday
+            cell.weekday:SetText(L[WEEKDAYS[date("*t", day).wday]])
+            cell.date:SetText(Utils.FormatShortDate(day))
+            SetShown(cell.picked, listFirst + index - 1 == own)
+            cell:ClearAllPoints()
+            cell:SetPoint("TOPLEFT", dayList, "TOPLEFT", left + (index - 1) * LIST_CELL_WIDTH, -8)
+            cell:Show()
+        else
+            cell:Hide()
+        end
+    end
+    dayList:SetSize(2 * left + shown * LIST_CELL_WIDTH, LIST_CELL_HEIGHT + 16)
+    SetShown(dayPrev, paged)
+    SetShown(dayNext, paged)
+    if paged then
+        SetArrow(dayPrev, listFirst > 1)
+        SetArrow(dayNext, listFirst + LIST_DAYS <= #days)
+    end
+end
+
+local function StepDayList(step)
+    local days = Data.GetDayChoices(TPP.db, listSession)
+    listFirst = math.max(1, math.min(listFirst + step * LIST_DAYS, #days - LIST_DAYS + 1))
+    LayoutDayList()
+end
+
+local function OnDayChosen(cell)
+    local session, owner = listSession, listOwner
+    CalendarUI.HideDayList()
+    if not Data.SetRecoveredDay(TPP.db, session, cell.day) then return end
+
+    -- opened from the calendar, the pick follows the time to its day when that day is on screen
+    if owner == calendarFrame and viewYear then
+        local key = date("%Y-%m-%d", cell.day)
+        if key:sub(1, 7) == string.format("%04d-%02d", viewYear, viewMonth) then
+            pickedFrom, pickedTo, anchor = key, key, key
+        else
+            pickedFrom, pickedTo = nil, nil
+        end
+    end
+    CalendarUI.Refresh()
+    TPP.HistoryUI.Refresh(true)
+    if TPP.StatsUI.Refresh then TPP.StatsUI.Refresh() end
+    if TPP.MainUI.UpdateTimeDisplay then TPP.MainUI.UpdateTimeDisplay() end
+end
+
+local function CreateDayList()
+    -- no name: it is placed under its opener every time, so its position is never saved
+    dayList = Utils.CreateStyledFrame(nil, 2 * 8 + 2 * LIST_CELL_WIDTH, LIST_CELL_HEIGHT + 16)
+    dayList:SetFrameStrata("FULLSCREEN_DIALOG") -- above the History window, also while it is in edit mode
+    dayList:SetClampedToScreen(true)
+
+    -- A click anywhere else closes it, with nothing changed. A click on what it hangs under is
+    -- not one of those: the date in History closes it itself, and the calendar goes by its days.
+    -- The list only hears of clicks while it is open.
+    dayList:SetScript("OnShow", function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+    dayList:SetScript("OnHide", function(self) self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end)
+    dayList:SetScript("OnEvent", function(self)
+        if not (self:IsMouseOver() or listAnchor:IsMouseOver()) then
+            self:Hide()
+        end
+    end)
+
+    for index = 1, LIST_DAYS do
+        local cell = CreateFrame("Button", nil, dayList)
+        cell:SetSize(LIST_CELL_WIDTH, LIST_CELL_HEIGHT)
+
+        -- the same light tiles as the calendar: the day the line stands on, and the one under the mouse
+        cell.picked = cell:CreateTexture(nil, "BACKGROUND")
+        cell.picked:SetAllPoints()
+        cell.picked:SetColorTexture(1, 1, 1, 0.16)
+        local hover = cell:CreateTexture(nil, "HIGHLIGHT")
+        hover:SetAllPoints()
+        hover:SetColorTexture(1, 1, 1, 0.08)
+
+        cell.weekday = Utils.CreateFontString(cell, 9, "TOP", cell, "TOP", 0, -3)
+        cell.weekday:SetTextColor(0.6, 0.6, 0.6)
+        cell.date = Utils.CreateFontString(cell, 10, "BOTTOM", cell, "BOTTOM", 0, 4)
+        cell.date:SetTextColor(1, 1, 1)
+        cell:SetScript("OnClick", OnDayChosen)
+        dayCells[index] = cell
+    end
+
+    dayPrev = CreateArrow(dayList, "<", function() StepDayList(-1) end)
+    dayPrev:SetPoint("LEFT", dayList, "LEFT", 4, 0)
+    dayNext = CreateArrow(dayList, ">", function() StepDayList(1) end)
+    dayNext:SetPoint("RIGHT", dayList, "RIGHT", -4, 0)
+end
+
+-- owner is the window that opens it (the list closes with it); the rest says where to put it
+function CalendarUI.ShowDayList(session, owner, point, relativeTo, relativePoint, x, y)
+    local days, own = Data.GetDayChoices(TPP.db, session)
+    if #days < 2 then
+        CalendarUI.HideDayList()
+        return
+    end
+    if not dayList then CreateDayList() end
+
+    listSession, listOwner, listAnchor = session, owner, relativeTo
+    -- the seven newest days, or further back if the line stands on an older one
+    listFirst = math.max(1, #days - LIST_DAYS + 1)
+    while own < listFirst do
+        listFirst = math.max(1, listFirst - LIST_DAYS)
+    end
+    LayoutDayList()
+    dayList:ClearAllPoints()
+    dayList:SetPoint(point, relativeTo, relativePoint, x, y)
+    dayList:Show()
+end
+
+-- a second click on the same "?" closes the list again
+function CalendarUI.ToggleDayList(session, owner, ...)
+    if dayList and dayList:IsShown() and listSession == session and listOwner == owner then
+        CalendarUI.HideDayList()
+    else
+        CalendarUI.ShowDayList(session, owner, ...)
+    end
+end
+
+-- with an owner, only if that window opened it
+function CalendarUI.HideDayList(owner)
+    if dayList and (not owner or owner == listOwner) then
+        dayList:Hide()
+    end
+end
+
+-- the explanation of the "?" under the mouse, in History and here
+function CalendarUI.ShowDayHint(owner)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L["The day of this recovered play time is a guess. Click to pick the right day."], 1, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
+function CalendarUI.HideDayHint()
+    GameTooltip:Hide()
+end
+
+-- In the calendar the list goes with one picked day that has a "?": picking the day opens it,
+-- and any other pick closes it.
+local function SyncDayList()
+    local session = pickedFrom and pickedFrom == pickedTo and doubtDays[pickedFrom]
+    if session then
+        CalendarUI.ShowDayList(session, calendarFrame, "TOP", calendarFrame, "BOTTOM", 0, -2)
+    else
+        CalendarUI.HideDayList(calendarFrame)
+    end
 end
 
 local function DayUnderMouse()
@@ -203,6 +396,7 @@ local function OnDrag()
         pickedFrom, pickedTo = nil, nil
     end
     CalendarUI.Refresh()
+    SyncDayList()
 end
 
 local function OnDayPressed(cell, button)
@@ -211,30 +405,19 @@ local function OnDayPressed(cell, button)
     if IsShiftKeyDown() and anchor then
         SetPicked(anchor, cell.key)
         CalendarUI.Refresh()
+        SyncDayList()
         return
     end
 
-    wasPickedAlone = pickedFrom == cell.key and pickedTo == cell.key
+    -- A click on the one picked day lets it go again (see OnDrag). Not when that day has a "?" and
+    -- its list of days was closed by a click elsewhere: then the click brings the list back.
+    local doubt = doubtDays[cell.key]
+    local listUp = dayList and dayList:IsShown() and listOwner == calendarFrame and listSession == doubt
+    wasPickedAlone = pickedFrom == cell.key and pickedTo == cell.key and (not doubt or listUp)
     anchor, dragTo, dragged = cell.key, cell.key, false
     pickedFrom, pickedTo = cell.key, cell.key
     calendarFrame:SetScript("OnUpdate", OnDrag)
     CalendarUI.Refresh()
-end
-
-local function CreateArrow(text, x, step)
-    local button = CreateFrame("Button", nil, calendarFrame)
-    button:SetSize(20, 20)
-    button:SetPoint("TOP", calendarFrame, "TOP", x, -8)
-    button.label = Utils.CreateFontString(button, 14, "CENTER")
-    button.label:SetText(text)
-    button:SetScript("OnClick", function() StepMonth(step) end)
-    button:SetScript("OnEnter", function(self)
-        if self:IsEnabled() then self.label:SetTextColor(1, 1, 1) end
-    end)
-    button:SetScript("OnLeave", function(self)
-        if self:IsEnabled() then self.label:SetTextColor(1, 0.82, 0) end
-    end)
-    return button
 end
 
 function CalendarUI.Create()
@@ -244,8 +427,10 @@ function CalendarUI.Create()
     -- the month is the title, with an arrow on each side of it
     monthText = Utils.CreateFontString(calendarFrame, 11, "TOP", calendarFrame, "TOP", 0, -12)
     monthText:SetTextColor(1, 0.82, 0)
-    prevButton = CreateArrow("<", -70, -1)
-    nextButton = CreateArrow(">", 70, 1)
+    prevButton = CreateArrow(calendarFrame, "<", function() StepMonth(-1) end)
+    prevButton:SetPoint("TOP", calendarFrame, "TOP", -70, -8)
+    nextButton = CreateArrow(calendarFrame, ">", function() StepMonth(1) end)
+    nextButton:SetPoint("TOP", calendarFrame, "TOP", 70, -8)
 
     -- weekday names above their columns, in the order a week runs here
     for column = 1, COLS do
@@ -278,7 +463,17 @@ function CalendarUI.Create()
         cell.today:SetColorTexture(1, 0.82, 0, 1)
 
         cell.number = Utils.CreateFontString(cell, 10, "CENTER")
+        -- recovered time on this day whose day is a guess. The same size as the number and right
+        -- against it, so the two sit on one line and stay inside the cell in every language
+        cell.doubt = Utils.CreateFontString(cell, 10, "LEFT", cell.number, "RIGHT", 0, 0)
+        cell.doubt:SetText("?")
+        cell.doubt:SetTextColor(1, 0.82, 0)
+        cell.doubt:Hide()
         cell:SetScript("OnMouseDown", OnDayPressed)
+        cell:SetScript("OnEnter", function(self)
+            if self.key and doubtDays[self.key] then CalendarUI.ShowDayHint(self) end
+        end)
+        cell:SetScript("OnLeave", CalendarUI.HideDayHint)
         cells[index] = cell
     end
 
@@ -290,6 +485,10 @@ function CalendarUI.Create()
     calendarFrame:EnableMouseWheel(true)
     calendarFrame:SetScript("OnMouseWheel", function(_, delta)
         StepMonth(delta > 0 and -1 or 1)
+    end)
+    -- a list of days opened from here closes with the window
+    calendarFrame:SetScript("OnHide", function()
+        CalendarUI.HideDayList(calendarFrame)
     end)
 
     local closeBtn = CreateFrame("Button", nil, calendarFrame, "UIPanelCloseButton")
@@ -324,6 +523,7 @@ function CalendarUI.Toggle()
         calendarFrame:SetPoint("TOPLEFT", stats, "TOPRIGHT", 8, 0)
     end
 
-    CalendarUI.Refresh()
+    -- shown first, so that a "?" in the month counts as seen (see Refresh)
     calendarFrame:Show()
+    CalendarUI.Refresh()
 end

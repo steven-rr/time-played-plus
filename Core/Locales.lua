@@ -6,13 +6,15 @@ local _, TPP = ...
 -- All languages live in this one file, so adding a language never adds a file.
 local Locales = {}
 
--- the five long English texts, written once here and used as entries in every language below
+-- the long English texts, written once here and used as entries in every language below
 local COLOR_DESC = "When enabled, timer color shifts from green to yellow to red the longer you play. When disabled, timer stays green."
 local SUMMARY_DESC = "Daily: one line in chat on your first login of the day (a new day starts at 6 AM) with the time you played yesterday. Weekly: one line after each weekly reset with last week's total."
 local EDIT_DESC = "Open the session history with a delete control on each entry. Every saved session is listed by itself here, reloads included. Closing the window turns editing off."
 local DELETE_CONFIRM = "Are you sure? This will delete all session history for ALL characters and cannot be undone."
 -- the word in quotes is the label the History window puts on the line (the "recovered" entry)
 local FOUND = "Found %s of play time that wasn't recorded and added it to History as \"recovered\". If you weren't playing, remove it in /tpp options."
+-- shown under the mouse on the "?" of a recovered line, in History and in the calendar
+local DAY_HINT = "The day of this recovered play time is a guess. Click to pick the right day."
 
 -- Spanish (Spain and Latin America)
 Locales.esES = {
@@ -42,6 +44,9 @@ Locales.esES = {
     ["Duration"] = "Duración",
     ["Character"] = "Personaje",
     ["recovered"] = "recuperado",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "Este tiempo de juego no se pudo guardar en su momento, por ejemplo tras un fallo del juego o un apagado.",
+    ["To change its day or remove it, open /tpp options."] = "Para cambiar su día o borrarlo, abre /tpp options.",
+    ["To remove it, open /tpp options."] = "Para borrarlo, abre /tpp options.",
     ["Delete?"] = "¿Borrar?",
     ["Export CSV"] = "Exportar CSV",
     ["Start Time"] = "Hora de inicio",
@@ -99,6 +104,7 @@ Locales.esES = {
 
     -- calendar: its button, the months, and the weekdays above the columns
     ["Calendar"] = "Calendario",
+    [DAY_HINT] = "El día de este tiempo de juego recuperado es una estimación. Haz clic para elegir el día correcto.",
     ["January"] = "Enero", ["February"] = "Febrero", ["March"] = "Marzo", ["April"] = "Abril",
     ["May"] = "Mayo", ["June"] = "Junio", ["July"] = "Julio", ["August"] = "Agosto",
     ["September"] = "Septiembre", ["October"] = "Octubre", ["November"] = "Noviembre", ["December"] = "Diciembre",
@@ -131,6 +137,9 @@ Locales.frFR = {
     ["Duration"] = "Durée",
     ["Character"] = "Personnage",
     ["recovered"] = "récupéré",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "Ce temps de jeu n'a pas pu être enregistré sur le moment, par exemple après un plantage ou un arrêt de l'ordinateur.",
+    ["To change its day or remove it, open /tpp options."] = "Pour changer son jour ou l'effacer, ouvre /tpp options.",
+    ["To remove it, open /tpp options."] = "Pour l'effacer, ouvre /tpp options.",
     ["Delete?"] = "Effacer ?",
     ["Export CSV"] = "Exporter CSV",
     ["Start Time"] = "Heure de début",
@@ -182,6 +191,7 @@ Locales.frFR = {
     ["%m/%d"] = "%d/%m",
 
     ["Calendar"] = "Calendrier",
+    [DAY_HINT] = "Le jour de ce temps de jeu récupéré est une estimation. Clique pour choisir le bon jour.",
     ["January"] = "Janvier", ["February"] = "Février", ["March"] = "Mars", ["April"] = "Avril",
     ["May"] = "Mai", ["June"] = "Juin", ["July"] = "Juillet", ["August"] = "Août",
     ["September"] = "Septembre", ["October"] = "Octobre", ["November"] = "Novembre", ["December"] = "Décembre",
@@ -213,6 +223,9 @@ Locales.deDE = {
     ["Duration"] = "Dauer",
     ["Character"] = "Charakter",
     ["recovered"] = "nachgetragen",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "Diese Spielzeit konnte damals nicht gespeichert werden, zum Beispiel nach einem Absturz oder beim Herunterfahren.",
+    ["To change its day or remove it, open /tpp options."] = "Um den Tag zu ändern oder den Eintrag zu löschen, öffne /tpp options.",
+    ["To remove it, open /tpp options."] = "Um den Eintrag zu löschen, öffne /tpp options.",
     ["Delete?"] = "Löschen?",
     ["Export CSV"] = "CSV-Export",
     ["Start Time"] = "Startzeit",
@@ -264,6 +277,7 @@ Locales.deDE = {
     ["%m/%d"] = "%d.%m.",
 
     ["Calendar"] = "Kalender",
+    [DAY_HINT] = "Der Tag dieser nachgetragenen Spielzeit ist geschätzt. Klicke, um den richtigen Tag zu wählen.",
     ["January"] = "Januar", ["February"] = "Februar", ["March"] = "März", ["April"] = "April",
     ["May"] = "Mai", ["June"] = "Juni", ["July"] = "Juli", ["August"] = "August",
     ["September"] = "September", ["October"] = "Oktober", ["November"] = "November", ["December"] = "Dezember",
@@ -295,6 +309,9 @@ Locales.itIT = {
     ["Duration"] = "Durata",
     ["Character"] = "Personaggio",
     ["recovered"] = "recuperato",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "Questo tempo di gioco non è stato salvato al momento, ad esempio dopo un crash o uno spegnimento.",
+    ["To change its day or remove it, open /tpp options."] = "Per cambiarne il giorno o eliminarlo, apri /tpp options.",
+    ["To remove it, open /tpp options."] = "Per eliminarlo, apri /tpp options.",
     ["Delete?"] = "Elimina?",
     ["Export CSV"] = "Esporta CSV",
     ["Start Time"] = "Ora di inizio",
@@ -346,6 +363,7 @@ Locales.itIT = {
     ["%m/%d"] = "%d/%m",
 
     ["Calendar"] = "Calendario",
+    [DAY_HINT] = "Il giorno di questo tempo di gioco recuperato è una stima. Clicca per scegliere il giorno giusto.",
     ["January"] = "Gennaio", ["February"] = "Febbraio", ["March"] = "Marzo", ["April"] = "Aprile",
     ["May"] = "Maggio", ["June"] = "Giugno", ["July"] = "Luglio", ["August"] = "Agosto",
     ["September"] = "Settembre", ["October"] = "Ottobre", ["November"] = "Novembre", ["December"] = "Dicembre",
@@ -377,6 +395,9 @@ Locales.ptBR = {
     ["Duration"] = "Duração",
     ["Character"] = "Personagem",
     ["recovered"] = "recuperado",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "Este tempo de jogo não pôde ser salvo na hora, por exemplo após um travamento ou um desligamento.",
+    ["To change its day or remove it, open /tpp options."] = "Para mudar o dia ou excluí-lo, abra /tpp options.",
+    ["To remove it, open /tpp options."] = "Para excluí-lo, abra /tpp options.",
     ["Delete?"] = "Excluir?",
     ["Export CSV"] = "Exportar CSV",
     ["Start Time"] = "Hora de início",
@@ -428,6 +449,7 @@ Locales.ptBR = {
     ["%m/%d"] = "%d/%m",
 
     ["Calendar"] = "Calendário",
+    [DAY_HINT] = "O dia deste tempo de jogo recuperado é uma estimativa. Clique para escolher o dia certo.",
     ["January"] = "Janeiro", ["February"] = "Fevereiro", ["March"] = "Março", ["April"] = "Abril",
     ["May"] = "Maio", ["June"] = "Junho", ["July"] = "Julho", ["August"] = "Agosto",
     ["September"] = "Setembro", ["October"] = "Outubro", ["November"] = "Novembro", ["December"] = "Dezembro",
@@ -459,6 +481,9 @@ Locales.ruRU = {
     ["Duration"] = "Длительность",
     ["Character"] = "Персонаж",
     ["recovered"] = "найдено",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "Это игровое время не удалось сохранить сразу, например из-за сбоя или выключения компьютера.",
+    ["To change its day or remove it, open /tpp options."] = "Чтобы изменить день или удалить запись, откройте /tpp options.",
+    ["To remove it, open /tpp options."] = "Чтобы удалить запись, откройте /tpp options.",
     ["Delete?"] = "Удалить?",
     ["Export CSV"] = "Экспорт CSV",
     ["Start Time"] = "Время начала",
@@ -517,6 +542,7 @@ Locales.ruRU = {
     ["%m/%d"] = "%d.%m",
 
     ["Calendar"] = "Календарь",
+    [DAY_HINT] = "День этого найденного игрового времени указан приблизительно. Нажмите, чтобы выбрать правильный день.",
     ["January"] = "Январь", ["February"] = "Февраль", ["March"] = "Март", ["April"] = "Апрель",
     ["May"] = "Май", ["June"] = "Июнь", ["July"] = "Июль", ["August"] = "Август",
     ["September"] = "Сентябрь", ["October"] = "Октябрь", ["November"] = "Ноябрь", ["December"] = "Декабрь",
@@ -548,6 +574,9 @@ Locales.koKR = {
     ["Duration"] = "시간",
     ["Character"] = "캐릭터",
     ["recovered"] = "복구됨",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "이 플레이 시간은 당시에 저장되지 못했습니다(예: 게임 충돌 또는 컴퓨터 종료).",
+    ["To change its day or remove it, open /tpp options."] = "날짜를 바꾸거나 삭제하려면 /tpp options를 여세요.",
+    ["To remove it, open /tpp options."] = "삭제하려면 /tpp options를 여세요.",
     ["Delete?"] = "삭제?",
     ["Export CSV"] = "CSV 내보내기",
     ["Start Time"] = "시작 시각",
@@ -606,6 +635,7 @@ Locales.koKR = {
     ["%m/%d"] = "%m.%d",
 
     ["Calendar"] = "달력",
+    [DAY_HINT] = "복구된 이 플레이 시간의 날짜는 추정입니다. 클릭하여 올바른 날짜를 선택하세요.",
     -- the year comes first
     ["{month} {year}"] = "{year}년 {month}",
     ["January"] = "1월", ["February"] = "2월", ["March"] = "3월", ["April"] = "4월",
@@ -639,6 +669,9 @@ Locales.zhCN = {
     ["Duration"] = "时长",
     ["Character"] = "角色",
     ["recovered"] = "已恢复",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "这段游戏时间当时未能保存，例如游戏崩溃或电脑关机。",
+    ["To change its day or remove it, open /tpp options."] = "要更改日期或删除，请打开 /tpp options。",
+    ["To remove it, open /tpp options."] = "要删除，请打开 /tpp options。",
     ["Delete?"] = "删除？",
     ["Export CSV"] = "导出CSV",
     ["Start Time"] = "开始时间",
@@ -697,6 +730,7 @@ Locales.zhCN = {
     ["%m/%d"] = "%m/%d",
 
     ["Calendar"] = "日历",
+    [DAY_HINT] = "这段已恢复游戏时间的日期是估计的。点击选择正确的日期。",
     -- the year comes first
     ["{month} {year}"] = "{year}年{month}",
     ["January"] = "1月", ["February"] = "2月", ["March"] = "3月", ["April"] = "4月",
@@ -730,6 +764,9 @@ Locales.zhTW = {
     ["Duration"] = "時長",
     ["Character"] = "角色",
     ["recovered"] = "已恢復",
+    ["This play time could not be saved at the time, for example after a crash or a shutdown."] = "這段遊戲時間當時未能儲存，例如遊戲當機或電腦關機。",
+    ["To change its day or remove it, open /tpp options."] = "要更改日期或刪除，請開啟 /tpp options。",
+    ["To remove it, open /tpp options."] = "要刪除，請開啟 /tpp options。",
     ["Delete?"] = "刪除？",
     ["Export CSV"] = "匯出CSV",
     ["Start Time"] = "開始時間",
@@ -788,6 +825,7 @@ Locales.zhTW = {
     ["%m/%d"] = "%m/%d",
 
     ["Calendar"] = "日曆",
+    [DAY_HINT] = "這段已恢復遊戲時間的日期是估計的。點擊以選擇正確的日期。",
     -- the year comes first
     ["{month} {year}"] = "{year}年{month}",
     ["January"] = "1月", ["February"] = "2月", ["March"] = "3月", ["April"] = "4月",
