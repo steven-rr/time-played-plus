@@ -1,4 +1,4 @@
-## Interface: 120105, 120107, 16001, 11509, 20506, 50504
+## Interface: 120107, 16001, 11509, 20506, 50504
 ## Title: TimePlayed+
 ## Notes: A lightweight addon that tracks how long you actually play each session, with stats and history across all your characters.
 ## Notes-esES: Un addon ligero que cuenta el tiempo que juegas de verdad en cada sesión, con estadísticas e historial de todos tus personajes.
@@ -12,7 +12,7 @@
 ## Notes-zhCN: 一款轻量插件，记录你每次实际游戏的时间，并提供所有角色的统计和记录。
 ## Notes-zhTW: 一款輕量插件，記錄你每次實際遊戲的時間，並提供所有角色的統計和紀錄。
 ## Author: stevenrivadeneira
-## Version: 1.0.25
+## Version: 1.0.26
 ## SavedVariables: TimePlayed_PlusDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
 ## X-Category: Miscellaneous
