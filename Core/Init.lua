@@ -37,6 +37,10 @@ function addon:OnInitialize()
     TPP.MainUI.Create()
     TPP.StatsUI.Create()
     TPP.HistoryUI.Create()
+    -- the calendar is in a file added later; without it the rest works as before
+    if TPP.CalendarUI then
+        TPP.CalendarUI.Create()
+    end
     TPP.Minimap.Setup(TPP.db)
 
     -- register options panel

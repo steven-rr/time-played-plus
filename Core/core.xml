@@ -7,6 +7,7 @@
     <Script file="MainUI.lua"/>
     <Script file="StatsUI.lua"/>
     <Script file="HistoryUI.lua"/>
+    <Script file="CalendarUI.lua"/>
     <Script file="MinimapButton.lua"/>
     <Script file="Options.lua"/>
     <Script file="Init.lua"/>

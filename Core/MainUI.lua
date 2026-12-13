@@ -64,6 +64,7 @@ function MainUI.Create()
         MainUI.UpdateTimeDisplay()
         if TPP.StatsUI.Refresh then TPP.StatsUI.Refresh() end
         if TPP.HistoryUI.Refresh then TPP.HistoryUI.Refresh() end
+        if TPP.CalendarUI then TPP.CalendarUI.Refresh() end
     end)
 
     -- close button

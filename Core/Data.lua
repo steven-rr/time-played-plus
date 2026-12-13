@@ -377,6 +377,72 @@ function Data.GetTodayTotal(db, characterFilter)
     return total
 end
 
+-- The live session is not saved yet, so the cache does not have it. Its play time per day, keyed
+-- like the cached daily totals: all of it today, or split in proportion when it began before today.
+local function LiveDayTotals(now)
+    local liveDays = {}
+    if not (Data.isActive and Data.sessionStart) then return liveDays end
+
+    local todayStart = GetDayStart(now)
+    local sessionDur = Data.GetSessionDuration()
+    if Data.sessionStart >= todayStart then
+        -- session started today, no split needed
+        liveDays[date("%Y-%m-%d", todayStart)] = sessionDur
+        return liveDays
+    end
+
+    -- session started before today, split proportionally
+    local afkTotal = Data.afkAccumulated
+    if Data.afkStart then
+        afkTotal = afkTotal + (now - Data.afkStart)
+    end
+    local liveSession = {
+        startTime = Data.sessionStart,
+        duration = sessionDur,
+        afkDuration = afkTotal,
+    }
+    local dayStart = GetDayStart(Data.sessionStart)
+    while dayStart <= todayStart do
+        local portion = SessionDayOverlap(liveSession, dayStart)
+        if portion > 0 then
+            liveDays[date("%Y-%m-%d", dayStart)] = portion
+        end
+        dayStart = dayStart + 86400
+    end
+    return liveDays
+end
+
+-- today's key, for a day that runs from 6 AM to 6 AM like everywhere else: "YYYY-MM-DD"
+function Data.GetTodayKey()
+    return GetDayKey(time())
+end
+
+-- Play time for every day that has any, for the calendar: day key to seconds, the live session
+-- included. The second value is the first of those days, nil when nothing was ever played.
+function Data.GetDayTotals(db, characterFilter)
+    local now = time()
+    local todayKey = GetDayKey(now)
+
+    -- rebuild cache if needed
+    if cache.dirty or cache.dayKey ~= todayKey
+        or cache.sessionCount ~= #db.global.sessions
+        or cache.characterFilter ~= characterFilter then
+        RebuildCache(db, characterFilter)
+    end
+
+    local totals, firstDay = {}, nil
+    for dk, seconds in pairs(cache.dailyTotals) do
+        totals[dk] = seconds
+    end
+    for dk, seconds in pairs(LiveDayTotals(now)) do
+        totals[dk] = (totals[dk] or 0) + seconds
+    end
+    for dk in pairs(totals) do
+        if not firstDay or dk < firstDay then firstDay = dk end
+    end
+    return totals, firstDay
+end
+
 function Data.GetDailyAverages(db, characterFilter)
     local now = time()
     local todayKey = GetDayKey(now)
@@ -392,40 +458,10 @@ function Data.GetDailyAverages(db, characterFilter)
     local firstDay = cache.firstDay
 
     -- add live session to daily totals
-    local liveDays = {}
-    if Data.isActive and Data.sessionStart then
-        local todayStart = GetDayStart(now)
-        local sessionDur = Data.GetSessionDuration()
-
-        if Data.sessionStart >= todayStart then
-            -- session started today, no split needed
-            liveDays[todayKey] = sessionDur
-            if not firstDay or todayKey < firstDay then
-                firstDay = todayKey
-            end
-        else
-            -- session started before today, split proportionally
-            local afkTotal = Data.afkAccumulated
-            if Data.afkStart then
-                afkTotal = afkTotal + (now - Data.afkStart)
-            end
-            local liveSession = {
-                startTime = Data.sessionStart,
-                duration = sessionDur,
-                afkDuration = afkTotal,
-            }
-            local dayStart = GetDayStart(Data.sessionStart)
-            while dayStart <= todayStart do
-                local portion = SessionDayOverlap(liveSession, dayStart)
-                if portion > 0 then
-                    local dk = date("%Y-%m-%d", dayStart)
-                    liveDays[dk] = portion
-                    if not firstDay or dk < firstDay then
-                        firstDay = dk
-                    end
-                end
-                dayStart = dayStart + 86400
-            end
+    local liveDays = LiveDayTotals(now)
+    for dk in pairs(liveDays) do
+        if not firstDay or dk < firstDay then
+            firstDay = dk
         end
     end
 

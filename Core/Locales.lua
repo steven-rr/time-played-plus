@@ -96,6 +96,13 @@ Locales.esES = {
     -- dates: day before month
     ["%m/%d/%y"] = "%d/%m/%y",
     ["%m/%d"] = "%d/%m",
+
+    -- calendar: its button, the months, and the weekdays above the columns
+    ["Calendar"] = "Calendario",
+    ["January"] = "Enero", ["February"] = "Febrero", ["March"] = "Marzo", ["April"] = "Abril",
+    ["May"] = "Mayo", ["June"] = "Junio", ["July"] = "Julio", ["August"] = "Agosto",
+    ["September"] = "Septiembre", ["October"] = "Octubre", ["November"] = "Noviembre", ["December"] = "Diciembre",
+    ["Su"] = "do", ["Mo"] = "lu", ["Tu"] = "ma", ["We"] = "mi", ["Th"] = "ju", ["Fr"] = "vi", ["Sa"] = "sá",
 }
 Locales.esMX = Locales.esES
 
@@ -173,6 +180,12 @@ Locales.frFR = {
 
     ["%m/%d/%y"] = "%d/%m/%y",
     ["%m/%d"] = "%d/%m",
+
+    ["Calendar"] = "Calendrier",
+    ["January"] = "Janvier", ["February"] = "Février", ["March"] = "Mars", ["April"] = "Avril",
+    ["May"] = "Mai", ["June"] = "Juin", ["July"] = "Juillet", ["August"] = "Août",
+    ["September"] = "Septembre", ["October"] = "Octobre", ["November"] = "Novembre", ["December"] = "Décembre",
+    ["Su"] = "di", ["Mo"] = "lu", ["Tu"] = "ma", ["We"] = "me", ["Th"] = "je", ["Fr"] = "ve", ["Sa"] = "sa",
 }
 
 -- German
@@ -249,6 +262,12 @@ Locales.deDE = {
 
     ["%m/%d/%y"] = "%d.%m.%y",
     ["%m/%d"] = "%d.%m.",
+
+    ["Calendar"] = "Kalender",
+    ["January"] = "Januar", ["February"] = "Februar", ["March"] = "März", ["April"] = "April",
+    ["May"] = "Mai", ["June"] = "Juni", ["July"] = "Juli", ["August"] = "August",
+    ["September"] = "September", ["October"] = "Oktober", ["November"] = "November", ["December"] = "Dezember",
+    ["Su"] = "So", ["Mo"] = "Mo", ["Tu"] = "Di", ["We"] = "Mi", ["Th"] = "Do", ["Fr"] = "Fr", ["Sa"] = "Sa",
 }
 
 -- Italian
@@ -325,6 +344,12 @@ Locales.itIT = {
 
     ["%m/%d/%y"] = "%d/%m/%y",
     ["%m/%d"] = "%d/%m",
+
+    ["Calendar"] = "Calendario",
+    ["January"] = "Gennaio", ["February"] = "Febbraio", ["March"] = "Marzo", ["April"] = "Aprile",
+    ["May"] = "Maggio", ["June"] = "Giugno", ["July"] = "Luglio", ["August"] = "Agosto",
+    ["September"] = "Settembre", ["October"] = "Ottobre", ["November"] = "Novembre", ["December"] = "Dicembre",
+    ["Su"] = "do", ["Mo"] = "lu", ["Tu"] = "ma", ["We"] = "me", ["Th"] = "gi", ["Fr"] = "ve", ["Sa"] = "sa",
 }
 
 -- Portuguese (Brazil)
@@ -401,6 +426,12 @@ Locales.ptBR = {
 
     ["%m/%d/%y"] = "%d/%m/%y",
     ["%m/%d"] = "%d/%m",
+
+    ["Calendar"] = "Calendário",
+    ["January"] = "Janeiro", ["February"] = "Fevereiro", ["March"] = "Março", ["April"] = "Abril",
+    ["May"] = "Maio", ["June"] = "Junho", ["July"] = "Julho", ["August"] = "Agosto",
+    ["September"] = "Setembro", ["October"] = "Outubro", ["November"] = "Novembro", ["December"] = "Dezembro",
+    ["Su"] = "dom", ["Mo"] = "seg", ["Tu"] = "ter", ["We"] = "qua", ["Th"] = "qui", ["Fr"] = "sex", ["Sa"] = "sáb",
 }
 
 -- Russian
@@ -484,6 +515,12 @@ Locales.ruRU = {
 
     ["%m/%d/%y"] = "%d.%m.%y",
     ["%m/%d"] = "%d.%m",
+
+    ["Calendar"] = "Календарь",
+    ["January"] = "Январь", ["February"] = "Февраль", ["March"] = "Март", ["April"] = "Апрель",
+    ["May"] = "Май", ["June"] = "Июнь", ["July"] = "Июль", ["August"] = "Август",
+    ["September"] = "Сентябрь", ["October"] = "Октябрь", ["November"] = "Ноябрь", ["December"] = "Декабрь",
+    ["Su"] = "вс", ["Mo"] = "пн", ["Tu"] = "вт", ["We"] = "ср", ["Th"] = "чт", ["Fr"] = "пт", ["Sa"] = "сб",
 }
 
 -- Korean
@@ -567,6 +604,14 @@ Locales.koKR = {
     -- dates: year, month, day
     ["%m/%d/%y"] = "%Y.%m.%d",
     ["%m/%d"] = "%m.%d",
+
+    ["Calendar"] = "달력",
+    -- the year comes first
+    ["{month} {year}"] = "{year}년 {month}",
+    ["January"] = "1월", ["February"] = "2월", ["March"] = "3월", ["April"] = "4월",
+    ["May"] = "5월", ["June"] = "6월", ["July"] = "7월", ["August"] = "8월",
+    ["September"] = "9월", ["October"] = "10월", ["November"] = "11월", ["December"] = "12월",
+    ["Su"] = "일", ["Mo"] = "월", ["Tu"] = "화", ["We"] = "수", ["Th"] = "목", ["Fr"] = "금", ["Sa"] = "토",
 }
 
 -- Chinese, Simplified
@@ -650,6 +695,14 @@ Locales.zhCN = {
     -- dates: year, month, day
     ["%m/%d/%y"] = "%Y/%m/%d",
     ["%m/%d"] = "%m/%d",
+
+    ["Calendar"] = "日历",
+    -- the year comes first
+    ["{month} {year}"] = "{year}年{month}",
+    ["January"] = "1月", ["February"] = "2月", ["March"] = "3月", ["April"] = "4月",
+    ["May"] = "5月", ["June"] = "6月", ["July"] = "7月", ["August"] = "8月",
+    ["September"] = "9月", ["October"] = "10月", ["November"] = "11月", ["December"] = "12月",
+    ["Su"] = "日", ["Mo"] = "一", ["Tu"] = "二", ["We"] = "三", ["Th"] = "四", ["Fr"] = "五", ["Sa"] = "六",
 }
 
 -- Chinese, Traditional
@@ -733,6 +786,14 @@ Locales.zhTW = {
     -- dates: year, month, day
     ["%m/%d/%y"] = "%Y/%m/%d",
     ["%m/%d"] = "%m/%d",
+
+    ["Calendar"] = "日曆",
+    -- the year comes first
+    ["{month} {year}"] = "{year}年{month}",
+    ["January"] = "1月", ["February"] = "2月", ["March"] = "3月", ["April"] = "4月",
+    ["May"] = "5月", ["June"] = "6月", ["July"] = "7月", ["August"] = "8月",
+    ["September"] = "9月", ["October"] = "10月", ["November"] = "11月", ["December"] = "12月",
+    ["Su"] = "日", ["Mo"] = "一", ["Tu"] = "二", ["We"] = "三", ["Th"] = "四", ["Fr"] = "五", ["Sa"] = "六",
 }
 
 -- put one language's wording into the list, with a font that can draw it;

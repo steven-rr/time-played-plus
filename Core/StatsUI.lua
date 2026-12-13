@@ -44,6 +44,15 @@ function StatsUI.Create()
     longestLabel:SetText(L["Longest Session:"])
     longestText = Utils.CreateFontString(statsFrame, 10, "LEFT", longestLabel, "RIGHT", 8, 0)
 
+    -- the calendar, for any single day or period
+    if TPP.CalendarUI then
+        local calendarBtn = CreateFrame("Button", nil, statsFrame, "UIPanelButtonTemplate")
+        calendarBtn:SetSize(110, 24)
+        calendarBtn:SetPoint("BOTTOMRIGHT", statsFrame, "BOTTOMRIGHT", -16, 8)
+        calendarBtn:SetText(L["Calendar"])
+        calendarBtn:SetScript("OnClick", function() TPP.CalendarUI.Toggle() end)
+    end
+
     local closeBtn = CreateFrame("Button", nil, statsFrame, "UIPanelCloseButton")
     closeBtn:SetPoint("TOPRIGHT", statsFrame, "TOPRIGHT", -2, -2)
 
