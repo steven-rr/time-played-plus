@@ -40,5 +40,6 @@ ignore:
   - package.py
   - deploy.py
   - docs
+  - tools
   - textures
   - "*.txt"

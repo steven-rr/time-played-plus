@@ -23,6 +23,7 @@ EXCLUDE = {
     "LICENSE",
     "package.py",
     "deploy.py",
+    "tools",
 }
 
 # File extensions to exclude

@@ -1,5 +1,9 @@
 # Screenshot Workflow for CurseForge
 
+> **Since December 2026 the gallery pictures are made by the picture shoot: see [tools/shoot/README.md](../tools/shoot/README.md).**
+> It shows made-up play time without writing to the saved file, and keeps every picture under
+> 2 MB by itself. What follows is the earlier way, by hand, kept for reference.
+
 ## Synthetic Data
 
 WoW overwrites SavedVariables on logout, so you must fully close WoW before writing synthetic data.

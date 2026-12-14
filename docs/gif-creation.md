@@ -1,5 +1,9 @@
 # GIF Creation Process for CurseForge
 
+> **Since December 2026 the demo GIF is made by the picture shoot: see [tools/shoot/README.md](../tools/shoot/README.md).**
+> It needs no recording program and no conversion by hand. What follows is the earlier way, by
+> hand, kept for reference. The "Hosting" section still applies.
+
 ## Why Not Giphy
 Giphy downsizes all GIFs to 480px wide — text becomes unreadable. Don't use Giphy for addon demos.
 
@@ -36,6 +40,7 @@ Key settings: 960x540, 8fps, 48 colors, no dithering (keeps text sharp), ~5-10MB
 - Submit the issue to get a permanent URL: `https://github.com/user-attachments/assets/...`
 - Close the issue — image URL stays alive
 - Embed in CurseForge description source: `<p><img src="URL" alt="Demo"></p>`
+  (the description is written in Markdown since then: `![Demo](URL)`)
 
 ## Why This Approach
 - CurseForge has 2MB image limit for uploads

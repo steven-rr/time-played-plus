@@ -26,6 +26,7 @@ EXCLUDE = {
     "LICENSE",
     "package.py",
     "deploy.py",
+    "tools",
     "docs",
     "textures",
 }
