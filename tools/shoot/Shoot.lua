@@ -4,12 +4,15 @@
 -- /tppshoot takes everything the project page's pictures and GIFs are made from, in about two
 -- minutes: it shows the addon's windows with made-up play time in a fixed arrangement, steps them
 -- through what a player would click, and takes a screenshot of every step.
+-- /tppshoot december is the same shoot with another camera (see LOOKS), /tppshoot test a short
+-- trial, /tppshoot stop (or Esc) ends a shoot.
 --
 -- How the pictures come out clean:
 --   * One photo of the game world is taken first, with the whole game UI hidden and no name on
 --     screen but the character's own.
---     The script frames it by itself (see CAMERA): from the character's front, at a set distance,
---     so it looks the same wherever and whenever it is taken. The camera is put back afterwards.
+--     The script frames it by itself (see CAMERA and LOOKS): from the character's front, at a set
+--     distance and tilt, so it looks the same wherever and whenever it is taken. The camera's
+--     distance is put back afterwards.
 --   * Every step of the windows is photographed twice, once over black and once over white. From
 --     those two, how the windows look over ANY background can be worked out exactly, so shoot.py
 --     lays them over the world photo wherever it likes, without a second visit to the game.
@@ -656,20 +659,40 @@ end
 -- How the photo is framed, so that it is the same every time and in every place:
 --   view       the game's own second camera view: behind the character and a little above it.
 --              SetView only takes a view up; nothing is saved to it and it is not reset.
+--   viewTilt   how far down that view looks, in degrees: it shows much floor, and the character
+--              from above.
 --   turn       then this many degrees around the character: 180 is from the front.
---   distances  one photo at each of these camera distances (the numbers GetCameraZoom gives).
---              Several while the distance is still being chosen, then the chosen one only.
---   use        the distance whose photo the pictures are made with, unless another is picked later.
---              7.3 is where the project page's first pictures (March 2026) were taken from, going
---              by the size of the character in them and in the photos of the first shoot.
 --   film       for this many seconds after the photo the view is left exactly as it is, while
 --              shoot.py films the game from outside (a photo does not move, and the game keeps
 --              one screenshot a second at most). Only with a single distance.
---   tilt       how far down the camera looks for the photo, in degrees. The view itself looks 10
---              down (viewTilt), which shows much floor and the character from above; the page's
---              first pictures were taken from nearly its own height, about 3 to 4 by the look of
---              the paving in them. Only with a single distance.
-local CAMERA = { view = 2, viewTilt = 10, turn = 180, distances = { 7.3 }, use = 7.3, film = 13, tilt = 4 }
+-- The rest comes from the look the shoot is started with (TakeLook):
+--   distances  one photo at each of these camera distances (the numbers GetCameraZoom gives).
+--   use        the distance whose photo the pictures are made with, unless another is picked later.
+--   tilt       how far down the camera looks for the photo, in degrees. Only with a single distance.
+local CAMERA = { view = 2, viewTilt = 10, turn = 180, film = 13 }
+
+-- The looks: where the camera is for the photo and the film.
+--   march     as in the project page's first demo GIF (March 2026): 8.4 away and 2.2 degrees
+--             down, both measured from that GIF (README, "The look of the page's pictures").
+--             The standard since 14 December 2026: the owner wants the demo GIF "just like the
+--             old gif".
+--   december  as in the set published on 14 December 2026: 7.3 away, which is where the page's
+--             first screenshots were taken from, and 4 degrees down. The owner finds it good
+--             too and wants it kept: /tppshoot december takes a shoot with it.
+-- A look may list several `distances` while one is being chosen: a photo at each to choose from,
+-- and then no tilt and no film. shoot.py cuts the demo GIF's background to suit the look
+-- (DEMO_SHOWS there), so a new look needs an entry in both files.
+local LOOKS = {
+    march = { distance = 8.4, tilt = 2.2 },
+    december = { distance = 7.3, tilt = 4 },
+}
+local STANDARD_LOOK = "march"
+
+local function TakeLook(name)
+    local look = LOOKS[name]
+    CAMERA.look, CAMERA.distances, CAMERA.use, CAMERA.tilt = name, look.distances or { look.distance }, look.distance, look.tilt
+end
+TakeLook(STANDARD_LOOK)
 
 -- settings that change how the same camera position looks; written down with the photo
 local CAMERA_SETTINGS = {
@@ -769,7 +792,7 @@ end
 
 local function CameraToView()
     cam = { before = GetCameraZoom() }
-    local notes = { view = CAMERA.view, turn = CAMERA.turn, use = CAMERA.use, distances = CAMERA.distances,
+    local notes = { look = CAMERA.look, view = CAMERA.view, turn = CAMERA.turn, use = CAMERA.use, distances = CAMERA.distances,
         before = cam.before, settings = {} }
     for _, name in ipairs(CAMERA_SETTINGS) do notes.settings[name] = GetSetting(name) end
     manifest.camera = notes
@@ -1259,7 +1282,7 @@ local function Ready()
     return GetTime() - loadedAt >= 25 and not Data.serverTimeRequested
 end
 
-local function Start(quick)
+local function Start(quick, look)
     if co then return Say("a shoot is already running. /tppshoot stop ends it.") end
     if InCombatLockdown() then return Say("not in combat, please. Try again when the fight is over.") end
     -- marked Away, the game writes <Away> in front of the character's name, and so into the photo
@@ -1277,7 +1300,9 @@ local function Start(quick)
     stopAsked = false
     manifest = nil -- the notes of a shoot before this one are written down already
     if doneFrame then doneFrame:Hide() end
-    Say("starting in 3 seconds. Let go of the mouse and keyboard until it says it is done (about "
+    TakeLook(look or STANDARD_LOOK)
+    Say("starting in 3 seconds" .. (look and (", with the look \"" .. look .. "\"") or "")
+        .. ". Let go of the mouse and keyboard until it says it is done (about "
         .. (quick and "25 seconds" or "2 minutes") .. "). The camera goes behind your character first, then to its front and stays there"
         .. " for a while; after that the screen switches between black and white. Esc stops it at any time.")
     local startAt = GetTime() + 3
@@ -1336,8 +1361,17 @@ SlashCmdList["TPPSHOOT"] = function(input)
         if co then stopAsked = true else Say("no shoot is running.") end
     elseif word == "test" then
         Start(true)
-    else
+    elseif word == "" then
         Start(false)
+    elseif LOOKS[word] then
+        Start(false, word)
+    else
+        -- a mistyped look must not cost two minutes of a shoot with another one
+        local names = {}
+        for name in pairs(LOOKS) do names[#names + 1] = name end
+        table.sort(names)
+        Say("\"" .. word .. "\" is not a look. /tppshoot by itself takes the standard one (" .. STANDARD_LOOK
+            .. "); the looks are: " .. table.concat(names, ", ") .. ". /tppshoot test is a short trial, /tppshoot stop ends a shoot.")
     end
 end
 

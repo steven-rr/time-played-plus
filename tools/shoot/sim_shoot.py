@@ -8,11 +8,14 @@ the real ones.
 
 Needs lupa (Lua 5.1 inside Python), Pillow and numpy, and ffmpeg on the PATH for the pretend film.
 Usage: python tools/shoot/sim_shoot.py [--quick] [--no-build] [--tga] [--refusals] [--keep]
+           [--look NAME]
            [--logout-at N] [--stop-at N] [--esc-at N] [--twice N] [--fight-at N [--fight-locked]]
            [--zoom-gain X] [--zoom-lag S] [--slow-views S] [--stubborn-ring]
            [--no-film] [--short-film]
 --quick is the short trial (/tppshoot test); --refusals tries the cases in which a shoot must not
 start, or must give up; --no-build stops before the pictures are built.
+--look NAME starts the shoot with that look (/tppshoot NAME: "december"); without it the shoot
+takes the standard one ("march").
 N is a number of screenshots: the thing happens when that many have been taken (a fight, a
 logout, /tppshoot stop, the Esc key). --twice stops the shoot there and starts it again;
 --fight-locked has the game lock its UI before it tells the addon.
@@ -687,7 +690,8 @@ def raw_now_is_none(lua):
 
 def run_shoot(quick=False, logout_at=None, stop_at=None, toc_read=True, mouse_held=True, shot_fails=False, start_early=False, max_frames=60000,
               again=False, fight_at=None, fight_locked=False, zoom_gain=1.0, zoom_lag=0.0, slow_views=None, stubborn_ring=False, esc_at=None,
-              away=False):
+              away=False, look=None):
+    typed = "test" if quick else (look or "")           # what he types after /tppshoot
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     g = lua.globals()
     src = lua.table()
@@ -714,7 +718,7 @@ def run_shoot(quick=False, logout_at=None, stop_at=None, toc_read=True, mouse_he
             step(0.05)
             if any("ready." in line for line in printed()):
                 break
-    g.SlashCmdList["TPPSHOOT"]("test" if quick else "")
+    g.SlashCmdList["TPPSHOOT"](typed)
     texts = {}
     frames = 0
     first_raw, fight_ends = None, None
@@ -756,7 +760,7 @@ def run_shoot(quick=False, logout_at=None, stop_at=None, toc_read=True, mouse_he
                 texts["first"] = first_raw
                 for _ in range(100):
                     step(0.02)
-                g.SlashCmdList["TPPSHOOT"]("test" if quick else "")
+                g.SlashCmdList["TPPSHOOT"](typed)
             elif first_raw is None or str(raw_now) != first_raw:
                 break
         # the made-up numbers, as the windows show them near the end of the demo
@@ -866,6 +870,7 @@ def refusals():
         ("the game has not read the changed addon list", {"toc_read": False}, "has not read"),
         ("right after login", {"start_early": True}, "still finishing"),
         ("the character is marked Away (its name would read <Away> in the pictures)", {"away": True}, "marked as Away"),
+        ("a mistyped look (/tppshoot decmber), which must not cost a shoot with another one", {"look": "decmber"}, "is not a look"),
     ]:
         lua, g, frames, _ = run_shoot(max_frames=400, **kwargs)
         printed = [str(g["__printed"][i]) for i in range(1, len(g["__printed"]) + 1)]
@@ -901,8 +906,11 @@ def main():
     twice = option("--twice")
     fight_at = option("--fight-at")
     fight_locked = bool(option("--fight-locked"))
+    look = option("--look")
+    if look is True:
+        sys.exit("--look needs a name")
     started = pytime.time()
-    lua, g, frames, texts = run_shoot(quick=quick, logout_at=int(logout_at) if logout_at else None,
+    lua, g, frames, texts = run_shoot(quick=quick, look=look, logout_at=int(logout_at) if logout_at else None,
                                       stop_at=int(twice or stop_at) if (twice or stop_at) else None, again=bool(twice),
                                       fight_at=int(fight_at) if fight_at else None, fight_locked=fight_locked,
                                       zoom_gain=float(option("--zoom-gain", 1.0)), zoom_lag=float(option("--zoom-lag", 0.0)),
@@ -963,6 +971,14 @@ def main():
         check("the world is photographed first: once before (from behind while the distance is being chosen, else before the camera is tilted), then at each distance",
               len(distances) >= 1 and [(s["state"], s["backdrop"]) for s in shots[:hidden_shots]] == expected, [(s["state"], s["backdrop"]) for s in shots[:hidden_shots + 1]])
         world_shots = [(s, seen[i]) for i, s in enumerate(shots) if s["state"] == "world" and s["backdrop"] == "world"]
+        # what the two looks are, said here a second time on purpose: (camera distance, tilt)
+        looks = {"march": (8.4, 2.2), "december": (7.3, 4)}
+        asked = look if look and not quick else "march"
+        check("the shoot takes the look asked for (%s%s): its notes name it, with the camera distance and the tilt that are its own" % (asked, "" if look and not quick else ", the standard"),
+              camera.get("look") == asked and (camera.get("use"), camera.get("tilt")) == looks[asked] and distances == [looks[asked][0]],
+              "%s / %s / %s / %s" % (camera.get("look"), camera.get("use"), camera.get("tilt"), distances))
+        if look and not quick:
+            check("the line that says it is starting names the look", any("starting in 3 seconds" in line and '"%s"' % look in line for line in printed), [line for line in printed if "starting" in line])
         behind = [seen[i] for i, s in enumerate(shots) if s["backdrop"] == "behind"]
         if behind:
             check("the photo from behind shows the game's second view: behind the character, 10 degrees up, 5.55 away",
@@ -1207,10 +1223,38 @@ def main():
             gif.seek(k)
             pictures.append((gif.info.get("duration"), np.asarray(gif.convert("RGB")).astype(int)))
         half_h = (manifest["screen"]["h"] - manifest["screen"]["h"] % 2) // 2
-        build_results.append(("build: the demo GIF is what the project page's is: the whole screen at half size, 80 pictures of 120 ms each",
+        build_results.append(("build: the demo GIF has the format of the project page's: half the screen's size, 80 pictures of 120 ms each",
                               gif.size == (960, half_h) and len(pictures) == 80 and all(ms == 120 for ms, _ in pictures),
                               "%s, %d pictures, lengths %s" % (gif.size, len(pictures), sorted(set(ms for ms, _ in pictures)))))
         changes = [np.abs(pictures[k + 1][1] - pictures[k][1]).max(axis=2) > 24 for k in range(3)]       # the first rest: the pointer has not set out yet
+        # Behind the windows the GIF shows a part of the screen, enlarged (the look's cut). Where
+        # the figure and the walker of the pretend film are in the GIF follows from that part.
+        hh, ww = pictures[0][1].shape[:2]
+        with Image.open(os.path.join(run, "raw", report["world"]["file"])) as img:
+            photo_seen = img.convert("RGB")
+        pw, ph = photo_seen.size
+        shows = report.get("demo_shows") or {}
+        part = tuple(shows["part"]) if shows.get("part") else None
+        box = part or (0, 0, pw, ph)
+        def on_gif(x0, y0, x1, y1, pad=10):
+            """A piece of the screen as a mask over the GIF's picture, a little wider all round."""
+            fx, fy = ww / float(box[2] - box[0]), hh / float(box[3] - box[1])
+            mask = np.zeros((hh, ww), bool)
+            mask[max(0, int((y0 - pad - box[1]) * fy) - 2):max(0, int((y1 + pad - box[1]) * fy) + 3),
+                 max(0, int((x0 - pad - box[0]) * fx) - 2):max(0, int((x1 + pad - box[0]) * fx) + 3)] = True
+            return mask
+        moving = on_gif(pw // 2 - 70, int(ph * 0.585) - 130, pw // 2 + 70, int(ph * 0.585) + 130) | on_gif(0, int(ph * 0.40), pw, int(ph * 0.40) + 90)
+        beside = np.zeros((hh, ww), bool)                  # left and right of the main window, which is all the first picture shows; the pointer rests further in
+        beside[:, :int(ww * 0.28)] = beside[:, int(ww * 0.72):] = True
+        beside &= ~moving
+        as_cut = np.asarray(photo_seen.crop(box).resize((ww, hh), Image.LANCZOS)).astype(int)
+        as_whole = np.asarray(photo_seen.resize((ww, hh), Image.LANCZOS)).astype(int)
+        off_cut = float(np.abs(pictures[0][1] - as_cut)[beside].mean())
+        off_whole = float(np.abs(pictures[0][1] - as_whole)[beside].mean())
+        build_results.append(("build: behind its windows the demo GIF shows the part of the screen that goes with the shoot's look (%s), enlarged, and not the whole screen" % camera.get("look"),
+                              shows.get("look") == camera.get("look") and part is not None and part == tool.demo_cut(camera.get("look"), (pw, ph))
+                              and off_cut < 6 and off_whole > 2 * off_cut + 3,
+                              "%s: part %s; the picture is %.1f of 255 away from that part of the photo and %.1f from the whole photo" % (shows.get("look"), part, off_cut, off_whole)))
         part = demo[0].get("clock")
         if not quick:
             a, b = (part[0] // 2, part[1] // 2), (part[2] // 2 + 1, part[3] // 2 + 1)
@@ -1231,10 +1275,6 @@ def main():
                 build_results.append(("build: of the film of the whole screen it uses 9.6 seconds on end, and not the pictures that are not of the photo's view",
                                       seen_film.get("whole") is True and abs(seen_film.get("seconds", 0) - 9.6) < 0.01 and abs(seen_film.get("filmed", 0) - (count - 2) / tool.FILM_FPS) < 0.01
                                       and seen_film.get("seam") is None, seen_film))
-            hh, ww = pictures[0][1].shape[:2]
-            moving = np.zeros((hh, ww), bool)
-            moving[int(hh * 0.585) - 70:int(hh * 0.585) + 70, ww // 2 - 40:ww // 2 + 40] = True      # the figure
-            moving[int(hh * 0.40) - 3:int(hh * 0.40) + 50, :] = True                                  # where the walker passes
             build_results.append(("build: in the demo GIF the whole scene moves (the figure and the walker at the back), and where nothing moves the picture stands still in spite of the film's flicker",
                                   all((c & moving).sum() > 20 for c in changes) and not any((c & ~moving).any() for c in changes),
                                   "%s changed where things move, %s elsewhere" % ([int((c & moving).sum()) for c in changes], [int((c & ~moving).sum()) for c in changes])))
@@ -1256,6 +1296,8 @@ def main():
         if filmed:
             build_results.append(("keep: the film is kept with its photo, and a build with the kept photo plays it",
                                   os.path.isfile(os.path.join(os.path.dirname(kept), "film.mkv")) and bool(with_kept.get("film")), sorted(os.listdir(os.path.dirname(kept)))))
+        build_results.append(("keep: the kept photo's look decides what the demo GIF shows behind its windows",
+                              (with_kept.get("demo_shows") or {}).get("look") == camera.get("look"), with_kept.get("demo_shows")))
         tool.keep_world(run)
         aside = [n for n in os.listdir(os.path.dirname(kept)) if "-until-" in n]
         build_results.append(("keep: keeping another photo puts the earlier one aside, picture and note%s" % (" and film" if filmed else ""),

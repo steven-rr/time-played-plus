@@ -35,6 +35,11 @@ the shoot holds its view for some seconds, `wait --film` films the game's own wi
 film as its background, picture by picture, so everything in it moves as it did: the character,
 whoever walks by, the fire. The still pictures are made from the photo.
 
+The looks: a shoot is taken with one of two cameras (LOOKS in Shoot.lua; /tppshoot takes the
+standard one, /tppshoot december the other), and its notes say which. The still pictures show the
+whole photo. The demo GIF shows a part of it behind its windows, enlarged, which part depending
+on the look (DEMO_SHOWS): the project page's first GIF was a recording of a part of the screen.
+
 How the pictures are made: every step of the windows was photographed over black and over white.
 For any background colour c, what the game would draw is  black + (white - black) * c / 255, for
 every pixel and colour channel, because the game's blending is linear. So the windows are laid over
@@ -75,6 +80,15 @@ FILM_SECONDS = 10.6                                 # how long the game is filme
 FILM_RATE = "25/3"                                  # pictures a second: one for each picture of the GIF
 FILM_FPS = 25.0 / 3
 DEMO_LEAVES_OUT = ("d06", "d07", "d09c", "d09d")    # steps of the shoot's demo that the page's GIF does not show
+# What the demo GIF shows behind its windows: not the whole screen but a part of it, enlarged to
+# fill the picture, because the page's first GIF (March 2026) was a recording of the upper middle
+# of the screen. For each look of the shoot (LOOKS in Shoot.lua): the share of the screen's width
+# and of its height that is shown, and how far down the screen that part begins (a share of the
+# screen's height). It is taken from the middle of the width. "march" is the cut of the March GIF
+# itself, measured on it; with "december" the character is as large as in that GIF and as low in
+# the picture. A look that is not listed here gets the whole screen.
+DEMO_SHOWS = {"march": (0.684, 0.068), "december": (0.78, 0.0)}
+BEFORE_LOOKS = "december"                           # the look of a shoot whose notes name none: it was taken before there were looks
 TOC_FILE = "Core\\Shoot.lua"
 
 
@@ -774,6 +788,19 @@ def overview_spots(shoot, state_id, width, height):
 
 # ---------------------------------------------------------------- GIFs
 
+def demo_cut(look, size):
+    """The part of the photo the demo GIF shows behind its windows, for a look (see DEMO_SHOWS):
+    x0, y0, x1, y1 in the photo's pixels. None: all of it."""
+    shows = DEMO_SHOWS.get(look or BEFORE_LOOKS)
+    if not shows:
+        return None
+    w, h = size
+    share, top = shows
+    cw, ch = int(round(w * share)), int(round(h * share))
+    x0, y0 = (w - cw) // 2, min(int(round(h * top)), h - ch)
+    return x0, y0, x0 + cw, y0 + ch
+
+
 def pointer_sprite(shoot):
     spr = sprite(shoot, "pointer", "Pointer")
     if spr is not None:
@@ -801,7 +828,7 @@ def pointer_sprite(shoot):
 
 
 def build_gif(shoot, seq_name, world, out_path, out_width=960, fps=12.5, focus=(0.5, 0.35), colors=256, spots=None,
-              leave_out=(), carry=(), seconds=None, tick=None, whole=False, film=None, clock=None):
+              leave_out=(), carry=(), seconds=None, tick=None, whole=False, film=None, clock=None, cut=None):
     """A sequence as a GIF: the pointer travels to each step's target, then the step appears.
     With `spots` (window name: top left corner on the photo) the windows do not stay where the
     shoot had them on the screen: each is taken out of its step and set at its spot on the whole
@@ -815,7 +842,9 @@ def build_gif(shoot, seq_name, world, out_path, out_width=960, fps=12.5, focus=(
     the windows stand in. A `film` (see read_film) then plays in its place in the photo, picture by
     picture, under the windows. A `clock` (a window's name and the steps that show it one second
     after the other) makes that window's time run: in each picture the part of the window that
-    differs between those steps is taken from the step of that second."""
+    differs between those steps is taken from the step of that second. With `cut` (x0, y0, x1, y1
+    in the photo's pixels, see demo_cut) a `whole` GIF shows only that part of the photo and of
+    the film behind its windows, enlarged to the photo's size; the windows stay as they are."""
     every = [i for i in shoot.order if shoot.states[i]["seq"] == seq_name and shoot.pair(i)]
     ids = [i for i in every if not i.startswith(tuple(leave_out))] if leave_out else every
     if not ids:
@@ -854,6 +883,10 @@ def build_gif(shoot, seq_name, world, out_path, out_width=960, fps=12.5, focus=(
     if film and not (spots and tick and (film.get("whole") or (area[0] <= film["box"][0] and area[1] <= film["box"][1]
                                                                and film["box"][2] <= area[2] and film["box"][3] <= area[3]))):
         film = None                                 # it has its place in the whole photo only
+    if not (spots and whole):
+        cut = None                                  # only the whole photo is cut; a close-up shows the windows where the shoot had them
+    if cut and film and not film.get("whole"):
+        film = None                                 # a film of a piece of the screen has its place in the uncut photo only
     out_width = min(out_width, area[2] - area[0])
     factor = out_width / float(area[2] - area[0])
     out_height = int(round((area[3] - area[1]) * factor))
@@ -898,11 +931,18 @@ def build_gif(shoot, seq_name, world, out_path, out_width=960, fps=12.5, focus=(
         """What tells one picture's windows from another's of the same step: the second it shows."""
         return int(n * tick / 1000.0) % len(clock_steps) if clock_steps else 0
 
+    def backdrop(picture):
+        """The photo, or one picture of the film, as the GIF shows it: all of it, or the part `cut` names, at the photo's size."""
+        if not cut:
+            return picture
+        return resize(picture[cut[1]:cut[3], cut[0]:cut[2]], (picture.shape[1], picture.shape[0]))
+
+    back = backdrop(world)
     stills = {}
     def still(i, n=0):
         if (i, moment(n)) not in stills:
             if spots:
-                picture = world.copy()
+                picture = back.copy()
                 for name in shoot.states[i]["frames"]:
                     place(picture, window(i, name, n), spots[name][0], spots[name][1])
                 picture = picture[area[1]:area[3], area[0]:area[2]]
@@ -982,6 +1022,7 @@ def build_gif(shoot, seq_name, world, out_path, out_width=960, fps=12.5, focus=(
         """The step with the film's picture for this moment in its place in the photo."""
         piece = np.array(film["frames"][int(round(n * tick / 1000.0 * film["fps"])) % len(film["frames"])], dtype=np.float32)
         if film.get("whole"):                       # the film is the whole background: the windows go straight onto its picture
+            piece = backdrop(piece)
             for name in shoot.states[i]["frames"]:
                 place(piece, window(i, name, n), spots[name][0], spots[name][1])
             return resize(piece[area[1]:area[3], area[0]:area[2]], (out_width, out_height))
@@ -1222,11 +1263,13 @@ def build(run, out_width=960, fresh=False):
         note = json.load(open(kept_note, encoding="utf-8")) if os.path.isfile(kept_note) else {}
         report["world"] = {"kept": True, "from": note.get("run"), "zoom": note.get("zoom")}
         film_folder = os.path.dirname(kept_picture)
+        look = (note.get("camera") or {}).get("look")
         print("Background: the kept photo (taken %s, camera distance %s)" % (note.get("taken"), note.get("zoom")))
     elif own:
         world = shoot.image(own["local"])
         report["world"] = {"kept": False, "zoom": own.get("zoom"), "file": own["local"]}
         film_folder = run
+        look = (manifest.get("camera") or {}).get("look")
         print("Background: this shoot's own photo%s" % (" at camera distance %.2f" % own["zoom"] if own.get("zoom") is not None else ""))
     else:
         sys.exit("The shoot has no photo of the game world, and none is kept.")
@@ -1248,25 +1291,30 @@ def build(run, out_width=960, fresh=False):
         report["notes"].append("The game wrote JPEG screenshots, not the lossless format it was asked for; fine detail is a little noisy.")
     untilted = [s for s in manifest["shots"] if s["state"] == "world" and s["backdrop"] == "untilted" and s.get("local")]
     if untilted and own and not report["world"]["kept"]:
-        # How far did the camera really tilt? What is far away sinks in the picture when the
-        # camera sinks toward level: by the difference of the two tilts' tangents, times the
-        # picture's focal length (taken as 1102 pixels at 1080 pixels of height: an assumption).
+        # Did the camera tilt at all, and roughly as far as asked? What is far away sinks in the
+        # picture when the camera sinks toward level: by the difference of the two tilts'
+        # tangents, times the picture's focal length (1102 pixels at 1080 pixels of height, which
+        # is a field of view of 90 degrees from corner to corner). Only the middle of the width
+        # is looked at, where the scenery behind the character is far away: the camera also moves
+        # down as it tilts, so what is near sinks less, and with trees and banners at the sides
+        # the whole width read 5.8 degrees on 14 December 2026 where the camera was at about 4.
+        # It stays a rough reading, good to a degree or so.
         before = np.asarray(Image.open(os.path.join(run, "raw", untilted[0]["local"])).convert("L"), dtype=np.float32)
         after = np.asarray(to_image(world).convert("L"), dtype=np.float32)
-        h = after.shape[0]
-        top, low = int(0.04 * h), int(0.26 * h)
+        h, w = after.shape[:2]
+        top, low, left, right = int(0.04 * h), int(0.26 * h), w // 3, 2 * w // 3
         best = None
         for sink in range(-int(0.12 * h), int(0.30 * h)):
             if top + sink < 0:
                 continue
-            gap = float(np.abs(before[top:low:2, ::4] - after[top + sink:low + sink:2, ::4]).mean())
+            gap = float(np.abs(before[top:low:2, left:right:2] - after[top + sink:low + sink:2, left:right:2]).mean())
             if best is None or gap < best[0]:
                 best = (gap, sink)
         focal = 1102.0 * h / 1080.0
         was = float(camera.get("viewTilt", 10))
         now = float(np.degrees(np.arctan(np.tan(np.radians(was)) - best[1] / focal)))
         report["tilt"] = {"wanted": camera.get("tilt"), "measured": now, "sank": best[1], "from": was}
-        print("The camera's tilt: what is far away sank by %d pixels, so the camera looks about %.1f degrees down (asked for: %s; the view's own: %s)"
+        print("The camera's tilt, roughly: the scenery in the middle sank by %d pixels, which makes about %.1f degrees down (asked for: %s; the view's own: %s)"
               % (best[1], now, camera.get("tilt"), was))
     exact = check_exactness(shoot)
     report["exactness"] = exact
@@ -1338,10 +1386,11 @@ def build(run, out_width=960, fresh=False):
     picture("edit-history", "e02")
     picture("csv-export", "v01")
 
-    # The demo is what the GIF it replaces on the project page is: the whole screen at half size,
-    # 80 pictures of 120 ms (9.6 s). It plays in the overview's arrangement and leaves out the
-    # month arrows and the last two scrolls of History. The character moves in it if it was filmed.
-    # The recovered-day one is a close-up of History.
+    # The demo has the format of the project page's first GIF (March 2026): 960 x 540, 80 pictures
+    # of 120 ms (9.6 s), the windows at half the size they have on the screen. It plays in the
+    # overview's arrangement and leaves out the month arrows and the last two scrolls of History.
+    # Behind the windows it shows a part of the screen, enlarged, as that GIF did (DEMO_SHOWS).
+    # The scene moves in it if it was filmed. The recovered-day one is a close-up of History.
     film, said = read_film(film_folder, world, shoot.size, DEMO_SECONDS)
     if said:
         report["notes"].append(said)
@@ -1357,9 +1406,21 @@ def build(run, out_width=960, fresh=False):
                       film["seconds"], film["filmed"], " (the rest had somebody else in it)" if film["passed"] else "",
                       film["box"][2] - film["box"][0], film["box"][3] - film["box"][1], film["box"][0], film["box"][1], film["away"], film["seam"]))
     running = [i for i in shoot.order if shoot.states[i]["seq"] == "clock" and shoot.pair(i)]      # the main window, second by second
+    # behind its windows the demo shows the part of the screen that suits the look of its background
+    look = look or BEFORE_LOOKS
+    cut = demo_cut(look, shoot.size)
+    if look not in DEMO_SHOWS:
+        report["notes"].append("The look \"%s\" has no entry in DEMO_SHOWS: the demo GIF shows the whole screen behind its windows." % look)
+    elif film and not film.get("whole"):
+        cut = None
+        report["notes"].append("The film covers only a piece of the screen (a shoot of 13 December 2026), so the demo GIF shows the whole screen behind its windows.")
+    report["demo_shows"] = {"look": look, "part": list(cut) if cut else None}
+    if cut:
+        print("The demo GIF, look \"%s\": behind its windows the part of the screen from %d, %d to %d, %d, enlarged %.2f times" % (
+            look, cut[0], cut[1], cut[2], cut[3], shoot.size[0] / float(cut[2] - cut[0])))
     for name, seq_name, how in (
             ("demo", "demo", dict(spots=spots, leave_out=DEMO_LEAVES_OUT, carry=("Calendar",), seconds=DEMO_SECONDS,
-                                  tick=DEMO_TICK, whole=True, film=film, clock=("Main", running))),
+                                  tick=DEMO_TICK, whole=True, film=film, clock=("Main", running), cut=cut)),
             ("recovered-day", "recovered", {})):
         made = build_gif(shoot, seq_name, world, os.path.join(out, name + ".gif"), out_width=out_width, **how)
         if made:
