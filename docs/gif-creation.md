@@ -1,6 +1,6 @@
 # GIF Creation Process for CurseForge
 
-> **Since December 2026 the demo GIF is made by the picture shoot: see [tools/shoot/README.md](../tools/shoot/README.md).**
+> **Since December 2026 the demo GIF is made by the picture shoot: see [tools/shoot/README.md](https://github.com/steven-rr/time-played-plus/blob/master/tools/shoot/README.md) in the repository.**
 > It needs no recording program and no conversion by hand. What follows is the earlier way, by
 > hand, kept for reference. The "Hosting" section still applies.
 
