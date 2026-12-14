@@ -2,7 +2,9 @@
 
 > **Since December 2026 the demo GIF is made by the picture shoot: see [tools/shoot/README.md](https://github.com/steven-rr/time-played-plus/blob/master/tools/shoot/README.md) in the repository.**
 > It needs no recording program and no conversion by hand. What follows is the earlier way, by
-> hand, kept for reference. The "Hosting" section still applies.
+> hand, kept for reference. That includes "Hosting": since 14 December 2026 the GIF has one
+> fixed address, a file on the branch `media` of the repository, put there by
+> `tools/shoot/host.py`, and the project page shows it from there.
 
 ## Why Not Giphy
 Giphy downsizes all GIFs to 480px wide — text becomes unreadable. Don't use Giphy for addon demos.

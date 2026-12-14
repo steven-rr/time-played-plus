@@ -20,7 +20,8 @@ twice.
     python tools/shoot/shoot.py sheet                              # see what the GIFs show
     python tools/shoot/compare.py --open                           # the new set beside the March one, for the owner to look at
     python tools/shoot/shoot.py keep                               # only after build --fresh: makes that photo the kept background
-        publish what is in  ..\TimePlayed_Plus_media\shoot-<time>\out\for-the-page,  write it into published.json
+    python tools/shoot/host.py                                     # the new GIF to its fixed address: the page then shows it by itself
+        the four pictures in  ..\TimePlayed_Plus_media\shoot-<time>\out\for-the-page  into the gallery;  then published.json
     python tools/shoot/compare.py --public --open                  # is the page showing that set?
     python tools/shoot/shoot.py uninstall                          # game closed, when no more shoots follow
 
@@ -67,8 +68,9 @@ for the page, and the description's text before it was last changed) and `previe
 | `shoot.py` | on the PC | puts the helper into the game folder and takes it out, films the game window during the shoot, collects the screenshots, builds the pictures and GIFs |
 | `sim_shoot.py` | on the PC, without the game | runs the real `Shoot.lua` and the real addon files against a stand-in game, then the real build: the test |
 | `check_names.py` | on the PC | looks up every game function and setting `Shoot.lua` uses in the game's own lists |
+| `host.py` | on the PC | puts a run's demo GIF at its fixed address: a commit to the branch `media` of the repository on GitHub, and a push |
 | `compare.py` | on the PC | puts a run's pictures and GIF beside the older sets on one page, and checks that the project page serves that run's set |
-| `published.json` | | what the project page shows: the run, its look, and the addresses of the GIF and of the four gallery pictures. Written by hand after publishing; `compare.py --public` reads it |
+| `published.json` | | what the project page shows: the run, its look, the GIF's address and the addresses of the four gallery pictures. Written by hand after publishing; `compare.py --public` reads it |
 
 Needed: Windows, the retail game in `C:\Program Files (x86)\World of Warcraft` (`WOW` at the top
 of `shoot.py`; `--flavor _classic_` and the like pick another game version's folder, `_retail_`
@@ -96,7 +98,8 @@ game version 12.1.7 (December 2026).
 ## Doing a shoot
 
 Steps 1, 2, 4, 5 and 6 are the assistant's, from a terminal in the repository; step 3 is the
-owner's; step 7 is the owner's with the assistant's help.
+owner's; step 7 is the assistant's too, but its part on CurseForge happens in the owner's
+browser and on the owner's yes. "Who does what" has it as a table.
 
 **1. Put the helper into the game folder.**
 
@@ -246,29 +249,43 @@ browser"):
 
 1. CurseForge, the project's image gallery: take the old pictures out and put in `1-` to `4-`,
    each with its line from `captions.txt` as title and as description.
-2. The GIF does not go into the gallery (2 MB limit there). Open a new issue at the repository
-   on GitHub (any title), drag `demo.gif` into its text box, wait until a line starting with
-   `![demo](https://github.com/user-attachments/assets/` appears, submit the issue, then close
-   it. Close, do not delete: a closed issue keeps its attachment.
-   `gh issue list --state all --limit 3 --json number,title,body` shows the address.
-3. In the CurseForge description the GIF is the image at the very end, with the alternative
-   text `Demo`: give it the new address. Written as Markdown it is the line
-   `![Demo](https://github.com/user-attachments/assets/...)`.
-4. It is worth downloading the address once and comparing the file with the local one, byte for
-   byte.
-5. Put the new date, run, place, character and issue number into "The newest set" below, and
-   the run, its look and the addresses of the GIF and of the four pictures into
-   `published.json`. A gallery picture's address cannot be made up from the one before (the
-   folder number in it counts every upload to CurseForge): read the four from the public page
-   in a browser.
-6. `python tools/shoot/compare.py --public` fetches the five from the page and says whether
+2. The GIF does not go into the gallery (2 MB limit there). It has one fixed address, a file on
+   the branch `media` of the repository on GitHub, and the page's description shows it from
+   there:
+
+       python tools/shoot/host.py
+
+   commits the run's `demo.gif` to that branch, pushes the branch, and waits until the address
+   serves the new file (GitHub caches such a file for five minutes). Nothing on the page has to
+   change. `python tools/shoot/host.py --check` only asks whether the address serves it.
+3. Only if the description does not show the GIF from that address (it does since 14 December
+   2026): the GIF is the image at the very end of the description, with the alternative text
+   `Demo`; give it the address `host.py` prints. Written as Markdown that is `![Demo](address)`.
+4. Put the new date, run, place and character into "The newest set" below, and the run, its
+   look and the addresses of the four pictures into `published.json`. A gallery picture's
+   address cannot be made up from the one before (the folder number in it counts every upload
+   to CurseForge): read the four from the public page in a browser.
+5. `python tools/shoot/compare.py --public` fetches the five from the page and says whether
    they are the run's (see "Comparing and checking").
 
-No script can do steps 1 and 3. CurseForge's API for authors uploads and updates the addon's
-files, lists the game's versions and takes translations; it has nothing for the gallery or for
-the description (`https://support.curseforge.com/en/support/solutions/articles/9000197321-curseforge-api`,
+No script can do step 1, or step 3. CurseForge's API for authors uploads and updates the
+addon's files, lists the game's versions and takes translations; it has nothing for the gallery
+or for the description (`https://support.curseforge.com/en/support/solutions/articles/9000197321-curseforge-api`,
 read on 14 December 2026). An assistant that controls the owner's browser can do them: see
 "Publishing through the owner's browser".
+
+The branch `media` holds `demo.gif` and a `README.md` that says what the branch is, and shares
+no history with master. `host.py` makes its commit from the file directly, on top of what the
+branch holds on GitHub, without touching the working tree; it never forces a push and never
+makes a tag (a tag starts a release). The address is
+`https://raw.githubusercontent.com/steven-rr/time-played-plus/media/demo.gif`; GitHub answers
+it with the type `image/gif` and lets other sites show it, and a picture from it loads on the
+project page (tried there before the description was changed).
+
+Until 14 December 2026 the GIF was an attachment of an issue of the repository: the file
+dragged into a new issue's text box, the issue submitted and closed, never deleted. Every new
+GIF then had a new address, which had to be put into the description. Issues #8, #9 and #10
+hold the three GIFs of that time.
 
 **8. Take the helper out** when no more shoots are planned, with the game closed:
 
@@ -387,16 +404,19 @@ there.
 
 The four gallery pictures and the GIF were built from the shoot of 14 December 2026, 10:15 (run
 folder `shoot-20261214-101521`), taken in Silvermoon City with the character Woldorogue and the
-look `march`; it is the kept background. Its GIF is attached to issue #10 of the repository:
+look `march`; it is the kept background. Its GIF is at the fixed address (the branch `media`,
+see step 7 of "Doing a shoot"), which is what the page's description shows since that day:
 
-    ![Demo](https://github.com/user-attachments/assets/6a4599de-8e3d-47a1-a222-cda07e75b6d4)
+    ![Demo](https://raw.githubusercontent.com/steven-rr/time-played-plus/media/demo.gif)
 
 Both are on the page since 14 December 2026, about 15:15: the four pictures in the gallery, in
 order, each with its line from `captions.txt` as title and as description and with the star
 that features it, and the GIF in the description. This was done through the owner's browser
 and read back on the public page; `compare.py --public` then fetched all five and found them
 to be the run's. Their addresses are in `published.json`. What the comparison with the March
-set showed is under "Comparing and checking".
+set showed is under "Comparing and checking". (For a few hours that day the description showed
+the same GIF as the attachment of issue #10,
+`https://github.com/user-attachments/assets/6a4599de-8e3d-47a1-a222-cda07e75b6d4`.)
 
 The set before it was built from the shoot of the same day, 00:35 (run folder
 `shoot-20261214-003544`), on the same spot. That shoot was taken before there were looks, with
@@ -463,7 +483,9 @@ answers a browser (not a script), so the result can be read there.
 CurseForge stores the pictures smaller (about 250 KB), so a picture on the page can be compared
 with a local one by how it looks, not byte for byte.
 
-**The GIF.** The description's editor is in the mode WYSIWYG (the other is Markdown, which was
+**The GIF.** This is needed only when the GIF's address changes, which it no longer does (it
+was done twice on 14 December 2026: to the attachment of issue #10, and then to the fixed
+address). The description's editor is in the mode WYSIWYG (the other is Markdown, which was
 not tried). The GIF is the image at the very end. Click it and press the toolbar's image
 button: `Insert image URL` opens with the address and the alternative description `Demo`. Put
 the new address in and press `Insert` (it changes the picked image and adds none), then `Save`
@@ -532,8 +554,8 @@ What that comparison found, so that it is not a surprise the next time:
 
 ## Who does what
 
-Most of a new set is a command. Three things need the owner, and one more needs the owner's
-browser:
+Most of a new set is a command. Two things need the owner, and one more needs the owner's
+browser and yes:
 
 | Step | Who | How |
 |---|---|---|
@@ -543,14 +565,15 @@ browser:
 | Build, look, compare | the assistant | `build`, `sheet`, `compare.py` |
 | Say that it is right | **the owner** | looks at the comparison page |
 | Keep the background | the assistant | `keep` |
-| Host the GIF | **the owner**, a minute | drags it into a new issue on GitHub; there is no command that makes such an attachment |
-| Gallery pictures and the GIF's address on CurseForge | the assistant in the owner's browser, on the owner's yes | "Publishing through the owner's browser"; CurseForge has no other way |
+| The GIF onto the page | the assistant | `host.py`: the page shows the GIF from a fixed address, so a push is all it takes |
+| The four gallery pictures on CurseForge | the assistant in the owner's browser, on the owner's yes | "Publishing through the owner's browser"; CurseForge has no other way |
 | Check the page, write it down, commit | the assistant | `compare.py --public`, `published.json`, "The newest set" |
 
-Not done, and the owner's to decide (proposed on 14 December 2026): giving the GIF one fixed
-address, a file in the repository on a branch of its own. A new GIF would then be one push by
-the assistant, with no issue and no change to the description, and only the four gallery
-pictures would still need the browser.
+So of a whole new set the owner does this: closes the game for the install, does the shoot,
+looks at the comparison page, and says yes to the pictures going into the gallery. Until
+14 December 2026 the owner also dragged each new GIF into an issue on GitHub, and the GIF's
+new address had to be put into the description; the fixed address, which the owner agreed to
+that day, ended both.
 
 ## Settings
 
@@ -759,7 +782,12 @@ Its header says where the lists come from. After a game patch, run it against th
 - The Esc key has only run in the simulator.
 - The shoot has only run on retail, at 1920 x 1080, with the owner's UI addons. The addon's
   other game versions have no `Shoot.lua` run behind them.
-- Whether GitHub keeps an attachment when its issue is deleted. Closed issues keep theirs.
+- Whether GitHub keeps an attachment when its issue is deleted. Closed issues keep theirs. (The
+  page has not shown an issue's attachment since 14 December 2026.)
+- The fixed address has served one GIF so far. That a second one reaches visitors within
+  minutes rests on GitHub's five minutes of caching, and on each browser keeping its copy no
+  longer than that; it has not been seen yet. `host.py` waits for the address and says so if
+  the new GIF is not served in time.
 - The close-ups have the character and its name behind the window's text. They are not on the
   page; if they are ever wanted there, look at them first.
 - `/tppshoot december` has only run in the simulator. The camera it sets is the one the shoot of
