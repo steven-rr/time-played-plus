@@ -229,8 +229,9 @@ cannot watch a GIF play; this shows what moves. Look at the four gallery picture
     python tools/shoot/compare.py --open
 
 puts the new set beside what the page had in March 2026 on one page and opens it in the
-browser (`--before <run folder>` adds an earlier run's set; see "Comparing and checking"). That
-page is what to show the owner, who judges by eye.
+browser (`--before <run folder>` adds an earlier run's set; see "Comparing and checking"). The
+owner judges by eye: show that page, and send the pictures it prints as `to show:`, which are
+the same comparison as single files.
 
 **6. Keep the background, if this shoot's photo is the one to use from now on.**
 
@@ -522,6 +523,15 @@ whole, a piece at full size, and (for the first picture and the GIF) a piece aro
 character with the picture's pixel rows written beside it, to read the character's size off.
 The GIFs play on the page, and eight pictures of each are laid out beside them. Without `--run`
 it takes the latest run, or with `--public` the run `published.json` names.
+
+It also writes the comparison as single pictures into that folder, each showing every version
+side by side under its name: `side-by-side-1-windows.jpg` to `side-by-side-4-calendar.jpg` (the
+whole of each version, and under it the middle of each, larger), `side-by-side-demo.gif` (the
+GIFs playing beside each other in one GIF; this one needs ffmpeg) and
+`side-by-side-demo-moments.jpg` (the GIFs at four moments). These are what to send the owner:
+the page opens only on the PC, and the owner is not always at it. On 14 December 2026 the
+owner asked for comparison pictures, was given the page and the findings in words, and had to
+ask again for the pictures.
 
 `--public` answers one question: is the page showing this set? It fetches the five addresses of
 `published.json` into the page's own folder `page\`. CurseForge stores a gallery picture

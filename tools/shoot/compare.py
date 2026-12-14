@@ -12,6 +12,10 @@ frames laid out, and a piece around the character with a pixel ruler, to read it
 that start with "note:" say that something is not as it should be; with --public the exit code is
 1 when the page does not serve the run's set.
 
+The same comparison is also written as single pictures, side-by-side-*.jpg and one
+side-by-side-demo.gif (that one needs ffmpeg), each with every version in it under its name.
+They are printed as "to show:" and are what to send to somebody who is not at this computer.
+
 What cannot be measured is written by whoever looked: a file notes.txt in the page's folder is put
 on the page as "What was found" (one paragraph a line; "- " starts a list item, "## " a heading).
 Build once, look, write notes.txt, build again.
@@ -29,7 +33,11 @@ import hashlib
 import html
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -52,10 +60,13 @@ MOST = 20 * 1024 * 1024                              # the largest file that is 
 DETAIL = (0.28, 0.02, 0.72, 0.70)                    # the piece of a picture shown at full size: main window and character
 AROUND = (0.36, 0.30, 0.64, 0.80)                    # the piece of a picture around the character, for the ruler
 AROUND_GIF = (0.34, 0.40, 0.66, 1.0)                 # and of a GIF, where the character stands lower
+MOMENTS = (0.05, 0.33, 0.60, 0.95)                   # the shares of a GIF's length whose pictures are set side by side
+CALM = 10                                            # of 255: in the side-by-side GIF a pixel that changes by less keeps its value,
+                                                     # which keeps the file small (the March GIF flickers all over)
 
 try:
     import numpy as np
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageFont
 except ImportError:
     sys.exit("This needs Pillow and numpy:  python -m pip install pillow numpy")
 
@@ -203,6 +214,99 @@ def sheet(path, out, pictures=8, across=4, width=480):
     laid.save(out, quality=88)
 
 
+# ---------------------------------------------------------------- side by side, as plain pictures
+
+def font(size):
+    for name in ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
+
+
+def when(run):
+    """A run folder's name as a date: shoot-20261214-101521 -> 14 Dec 2026, 10:15."""
+    found = re.search(r"(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)", os.path.basename(os.path.normpath(run)))
+    if not found:
+        return os.path.basename(os.path.normpath(run))
+    months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    return "%d %s %s, %s:%s" % (int(found.group(3)), months[int(found.group(2)) - 1], found.group(1), found.group(4), found.group(5))
+
+
+def row(pictures, titles, width=1920, gap=8, bar=40):
+    """Pictures side by side, all at one width, each under its title."""
+    each = (width - gap * (len(pictures) - 1)) // len(pictures)
+    sized = [p.resize((each, max(1, round(each * p.height / float(p.width)))), Image.LANCZOS) for p in pictures]
+    out = Image.new("RGB", (width, bar + max(p.height for p in sized)), (21, 22, 26))
+    draw, letters = ImageDraw.Draw(out), font(max(12, bar * 11 // 20))
+    for k, (picture, title) in enumerate(zip(sized, titles)):
+        draw.text((k * (each + gap) + 8, bar // 5), title, fill=(255, 213, 74), font=letters)
+        out.paste(picture, (k * (each + gap), bar))
+    return out
+
+
+def stacked(parts, gap=14):
+    out = Image.new("RGB", (max(p.width for p in parts), sum(p.height for p in parts) + gap * (len(parts) - 1)), (21, 22, 26))
+    at = 0
+    for part in parts:
+        out.paste(part, (0, at))
+        at += part.height + gap
+    return out
+
+
+def beside_picture(columns, out):
+    """One picture in all its versions: the whole of each, and under it the middle of each, larger."""
+    pictures = [frame(path) for _, path in columns]
+    stacked([row(pictures, [title for title, _ in columns]),
+             row([piece(p, DETAIL) for p in pictures], ["%s: the middle, larger" % title.split(":")[0].split(" (")[0] for title, _ in columns])]
+            ).save(out, quality=90)
+    return out
+
+
+def beside_moments(columns, out):
+    """The GIFs' pictures at the same moments, one moment a row."""
+    rows = []
+    for share in MOMENTS:
+        seconds = [facts(path)["ms"] * share / 1000.0 for _, path in columns]
+        rows.append(row([frame(path, share) for _, path in columns],
+                        ["%s, at %.1f s" % (title.split(":")[0].split(" (")[0], s) for (title, _), s in zip(columns, seconds)], bar=34))
+    stacked(rows).save(out, quality=88)
+    return out
+
+
+def beside_gif(columns, out, widest=1440):
+    """The GIFs playing side by side in one GIF. Needs ffmpeg; returns None without it."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return None
+    gifs = [Image.open(path) for _, path in columns]
+    count = max(g.n_frames for g in gifs)
+    tick = gifs[0].info.get("duration", 120) or 120
+    width = min(widest, 640 * len(gifs) + 8 * (len(gifs) - 1))
+    folder, held = tempfile.mkdtemp(prefix="tpp_compare_"), None
+    try:
+        for k in range(count):
+            pictures = []
+            for g in gifs:
+                g.seek(min(g.n_frames - 1, k * g.n_frames // count))
+                pictures.append(g.convert("RGB"))
+            now = np.asarray(row(pictures, [title.split(":")[0].split(" (")[0] for title, _ in columns], width=width, bar=30), dtype=np.int16)
+            if held is not None:
+                calm = np.abs(now - held).max(axis=2) < CALM
+                now = np.where(calm[:, :, None], held, now)
+            held = now
+            Image.fromarray(now.astype(np.uint8)).save(os.path.join(folder, "%03d.png" % k))
+        done = subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", "1000/%d" % tick, "-i", os.path.join(folder, "%03d.png"),
+                               "-filter_complex", "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", out],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return out if done.returncode == 0 and os.path.isfile(out) else None
+    finally:
+        for g in gifs:
+            g.close()
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 # ---------------------------------------------------------------- the page
 
 STYLE = """
@@ -323,6 +427,32 @@ def build(run, before=None, reference=REFERENCE, public=False):
         if not same:
             notes.append("The GIF does not have the reference GIF's format (%s against %s)." % (words(b), words(a)))
 
+    # the same as plain pictures, to show or send without the page: every version of a picture in
+    # one picture. What the page serves stands for the run's own files where it was fetched.
+    shown = []
+    for key, title, _, files in sets:
+        if key == "page":
+            continue
+        if key == "before":
+            title = "Before: shoot of %s" % when(before)
+        elif key == "now":
+            title = "%s: shoot of %s" % ("On the page now" if page is not None else "Now", when(run))
+            files = dict(files, **(page or {}))
+        shown.append((title, files))
+    plain = []
+    for name in PICTURES:
+        columns = [(title, files[name]) for title, files in shown if files.get(name)]
+        if len(columns) > 1:
+            plain.append(beside_picture(columns, os.path.join(out, "side-by-side-%s.jpg" % name)))
+    columns = [(title, files[GIF]) for title, files in shown if files.get(GIF)]
+    if len(columns) > 1:
+        plain.append(beside_moments(columns, os.path.join(out, "side-by-side-%s-moments.jpg" % GIF)))
+        moving = beside_gif(columns, os.path.join(out, "side-by-side-%s.gif" % GIF))
+        if moving:
+            plain.append(moving)
+        else:
+            notes.append("The GIFs were not set side by side in one GIF: that needs ffmpeg on the PATH.")
+
     body = ["<h1>The project page's pictures, side by side</h1>",
             '<p class="lead">%s</p>' % html.escape("; ".join("%s: %s" % (title, what) for _, title, what, _ in sets) + ".")]
     if os.path.isfile(os.path.join(out, "notes.txt")):
@@ -334,6 +464,9 @@ def build(run, before=None, reference=REFERENCE, public=False):
         body.append("</table>")
     if notes:
         body += ["<h2>Notes</h2>", "<ul>"] + ['<li class="bad">%s</li>' % html.escape(n) for n in notes] + ["</ul>"]
+    if plain:
+        body.append("<h2>Side by side, as single pictures</h2>")
+        body += [figure(path, out, os.path.basename(path), "every version in one picture: a file to show or send by itself", full=path) for path in plain]
 
     for name in PICTURES:
         body.append("<h2>%s</h2>" % html.escape(name))
@@ -386,6 +519,8 @@ def build(run, before=None, reference=REFERENCE, public=False):
                 % (STYLE, "\n".join(body)))
     for note in notes:
         print("note: " + note)
+    for path in plain:
+        print("to show: " + path)
     print("The page: " + index)
     return index, notes, [same for _, same, _ in verdicts]
 
